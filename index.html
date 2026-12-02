@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:#16a34a;--bad:#e11d48;--soft:#eef3ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 90px}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 40px}
 .top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);margin:0 -12px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;border-bottom:2px solid var(--line);box-shadow:0 6px 18px rgba(20,24,40,.08);display:flex;flex-direction:column;align-items:center;text-align:center}
 .top .meta{display:flex;justify-content:space-between;width:100%;align-items:center}
 .top .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);font-weight:600}
@@ -49,6 +49,14 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary h2::before{content:'▸ ';color:var(--mute)}details[open] summary h2::before{content:'▾ '}
+details[open] summary{margin-bottom:6px}
+.next{display:block;width:100%;margin:4px 0 14px;padding:18px;font-size:18px;font-weight:800;border-radius:16px;background:var(--ok);color:#fff;box-shadow:0 8px 20px rgba(22,163,74,.28)}
+.next small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:2px}
+.tools{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+button.link{background:transparent;color:var(--mute);font-weight:500;font-size:13px;padding:6px 10px;text-decoration:underline}
 .card,.task{transition:opacity .25s,filter .25s}
 .dim{opacity:.38;filter:grayscale(1)}
 </style>
@@ -94,29 +102,25 @@ td.e{color:var(--acc);text-decoration:underline dotted}
   <table><thead><tr><th>Task</th><th>Start</th><th>End</th><th>Dur</th></tr></thead><tbody id="tb"></tbody></table>
 </div>
 
-<div class="card">
-  <div class="hd"><h2>Time calculator</h2><span class="tag">B − A</span></div>
+<button class="next" id="reset">Next participant →<small>saves &amp; clears the screen</small></button>
+
+<details class="card">
+  <summary><h2>Time calculator</h2><span class="tag">B − A</span></summary>
   <label>A</label>
   <div class="row"><select id="sa"></select><input id="ca" type="time" step="1" style="flex:0 0 130px"></div>
   <label>B</label>
   <div class="row"><select id="sb"></select><input id="cb" type="time" step="1" style="flex:0 0 130px"></div>
   <div class="big mt" id="cr">00:00:00</div>
   <div class="sub" id="crs">Pick a recorded time or type one</div>
-</div>
+</details>
 
-<div class="card">
-  <button class="dark" id="loadAll" style="width:100%">Show reports</button>
-  <div id="sessions" class="sub mt" style="display:none"></div>
+<div class="tools">
+  <button class="link" id="loadAll">Show reports</button>
+  <button class="link" id="save">Download CSV</button>
+  <button class="link" id="saveX">Download Excel</button>
 </div>
+<div id="sessions" class="card sub" style="display:none"></div>
 
-<div class="card">
-  <button class="ghost" id="reset" style="width:100%">Next participant (clear screen)</button>
-</div>
-
-<div class="bar">
-  <button class="pri" id="save">Download CSV</button>
-  <button id="saveX">Download Excel</button>
-</div>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -290,7 +294,7 @@ async function dl(id){const x=await getS(id);if(x)download(id+'.csv',x.csv,'text
 async function openS(id){if(!confirm('Load '+id+' onto the screen? (current screen is saved in cloud already)'))return;
   const x=await getS(id);if(x){S=x.data;commit()}}
 let repOpen=false;
-$('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'block':'none';$('loadAll').textContent=repOpen?'Hide reports':'Show reports';if(repOpen)loadSessions()};
+$('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'block':'none';$('loadAll').textContent=repOpen?'Hide reports':'Show reports';if(!repOpen)$('sessions').innerHTML='';if(repOpen)loadSessions()};
 
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
