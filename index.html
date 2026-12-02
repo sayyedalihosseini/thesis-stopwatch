@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Thesis Stopwatch</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:#16a34a;--bad:#e11d48;--soft:#eef3ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 90px}
+.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);margin:0 -12px 12px;padding:calc(8px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.top .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);font-weight:600}
+.top .clk{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-1px;line-height:1.05}
+.top .side{text-align:right;font-size:12px;color:var(--mute)}
+.top .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:5px}
+.top.run .clk{color:var(--acc)} .top.run .dot{background:var(--ok)}
+.top.stop{animation:flash 1s steps(2) infinite}
+.top.stop .clk{color:var(--bad)} .top.stop .dot{background:var(--bad)}
+@keyframes flash{50%{background:#ffe4ea}}
+h2{font-size:15px;margin:0;font-weight:650}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.tag{font-size:11px;color:var(--mute);background:var(--bg);border-radius:99px;padding:3px 8px;white-space:nowrap}
+label{font-size:12px;color:var(--mute);display:block;margin:6px 0 4px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--soft);color:var(--acc)}
+button.pri{background:var(--acc);color:#fff}
+button.go{background:#e8f7ee;color:var(--ok)}
+button.st{background:#fdecef;color:var(--bad)}
+button.dark{background:var(--ink);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
+button:disabled{opacity:.3}
+.task{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .n{font-weight:600;font-size:14px}
+.task .t{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.task button{padding:8px 12px;font-size:13px}
+.big{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+.sub{font-size:12px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
+th{color:var(--mute);font-weight:500;border-top:0}
+td.e{color:var(--acc);text-decoration:underline dotted}
+.save{font-size:12px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.save.ok{background:#e8f7ee;color:var(--ok)}.save.bad{background:#fdecef;color:var(--bad)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
+.bar button{flex:1}
+.mt{margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="top" id="top">
+  <div><div class="lbl" id="topLbl">Overall</div><div class="clk" id="topClk">00:00:00</div></div>
+  <div class="side"><div><span class="dot"></span><span id="topState">Not started</span></div><div id="topPid">—</div></div>
+</div>
+
+<div class="card">
+  <label>Participant ID</label>
+  <input id="pid" placeholder="e.g. P07" autocomplete="off">
+  <label>Save folder</label>
+  <div class="row">
+    <input id="folder" placeholder="Folder" readonly>
+    <button id="pick" class="dark" style="flex:0 0 auto">Choose</button>
+  </div>
+  <div class="save" id="saveState">No folder chosen</div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Phase 1 · Assembly parts</h2><span class="tag" id="p1o">–</span></div>
+  <div id="parts"></div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Phase 1 · No-instruction assembly</h2></div>
+  <div id="concl"></div>
+  <button class="st mt" id="p1end" style="width:100%">Conclude phase 1</button>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Phase 2 · Baseline (NC on, no noise)</h2></div>
+  <div id="base"></div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Phase 2 · Noise block</h2>
+    <select id="dur" style="width:auto;padding:6px 10px"><option value="25">25 min</option><option value="30">30 min</option></select></div>
+  <div class="row" style="margin-bottom:6px">
+    <button class="pri" id="p2start">Start phase 2</button>
+    <button class="st" id="p2stop">End phase 2</button>
+  </div>
+  <div id="noise"></div>
+  <div id="qc"></div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>All records</h2><span class="tag">tap a time to edit</span></div>
+  <table><thead><tr><th>Task</th><th>Start</th><th>End</th><th>Dur</th></tr></thead><tbody id="tb"></tbody></table>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Time calculator</h2><span class="tag">B − A</span></div>
+  <label>A</label>
+  <div class="row"><select id="sa"></select><input id="ca" type="time" step="1" style="flex:0 0 130px"></div>
+  <label>B</label>
+  <div class="row"><select id="sb"></select><input id="cb" type="time" step="1" style="flex:0 0 130px"></div>
+  <div class="big mt" id="cr">00:00:00</div>
+  <div class="sub" id="crs">Pick a recorded time or type one</div>
+</div>
+
+<div class="card">
+  <button class="ghost" id="reset" style="width:100%">Next participant (clear screen)</button>
+</div>
+
+<div class="bar">
+  <button class="pri" id="save">Download CSV</button>
+  <button id="saveX">Download Excel</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='thesis-sw-v2';
+const blank=()=>({pid:'',dur:25,t:{},p1start:null,p1end:null,p2start:null,p2end:null,day:today()});
+function today(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function pad(n){return String(n).padStart(2,'0')}
+let S=JSON.parse(localStorage.getItem(KEY)||'null')||blank();
+let dir=null;
+
+/* ---------- helpers ---------- */
+const clock=ms=>{if(!ms)return'–';const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const dur=s=>{s=Math.max(0,Math.round(s));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
+const secs=(a,b)=>a&&b?(b-a)/1000:null;
+const T=id=>S.t[id]||(S.t[id]={});
+
+function partCount(){let n=0;for(let i=1;i<=12;i++)if(S.t['a'+i]&&S.t['a'+i].s)n=i;return n}
+function tasks(){
+  const a=[];const used=partCount();
+  const show=S.p1end?used:Math.min(12,used+1);
+  for(let i=1;i<=Math.max(show,1);i++)a.push({id:'a'+i,name:'Part '+i,ph:'1',grp:'parts'});
+  a.push({id:'concl',name:'No-instruction assembly',ph:'1',grp:'concl'});
+  a.push({id:'base',name:'Baseline (NC, no noise)',ph:'2',grp:'base'});
+  for(let i=1;i<=5;i++)a.push({id:'n'+i,name:'Noise assembly '+i,ph:'2',grp:'noise'});
+  a.push({id:'qc',name:'Quality control',ph:'2',grp:'qc'});
+  return a}
+
+/* ---------- actions ---------- */
+function mark(id,k){
+  const now=Date.now();T(id)[k]=now;
+  if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
+  if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
+  commit()}
+function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();liveSave()}
+
+/* ---------- render ---------- */
+function taskRow(t){
+  const x=S.t[t.id]||{};const d=secs(x.s,x.e);
+  const lock=(t.grp==='parts'&&S.p1end);
+  return `<div class="task"><div><div class="n">${t.name}</div><div class="t">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div></div>
+  <button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>
+  <button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button></div>`}
+
+function render(){
+  if(document.activeElement!==$('pid'))$('pid').value=S.pid;
+  $('dur').value=S.dur;
+  const all=tasks();
+  for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
+  $('p1o').textContent=S.p1start?(S.p1end?'overall '+dur(secs(S.p1start,S.p1end)):'overall running'):'overall –';
+  $('p1end').disabled=!S.p1start||!!S.p1end;
+  $('p2start').disabled=!!S.p2start;$('p2stop').disabled=!S.p2start||!!S.p2end;
+  const rows=all.filter(t=>S.t[t.id]&&(S.t[t.id].s||S.t[t.id].e)||t.grp!=='parts').map(t=>{const x=S.t[t.id]||{};const d=secs(x.s,x.e);
+    return `<tr><td>${t.name}</td><td class="e" onclick="edit('${t.id}','s')">${clock(x.s)}</td><td class="e" onclick="edit('${t.id}','e')">${clock(x.e)}</td><td>${d!=null?dur(d):''}</td></tr>`});
+  rows.push(`<tr><td><b>Phase 1 overall</b></td><td class="e" onclick="edit('p1','s')">${clock(S.p1start)}</td><td class="e" onclick="edit('p1','e')">${clock(S.p1end)}</td><td>${S.p1start&&S.p1end?dur(secs(S.p1start,S.p1end)):''}</td></tr>`);
+  rows.push(`<tr><td><b>Phase 2 overall</b></td><td class="e" onclick="edit('p2','s')">${clock(S.p2start)}</td><td class="e" onclick="edit('p2','e')">${clock(S.p2end)}</td><td>${S.p2start&&S.p2end?dur(secs(S.p2start,S.p2end)):''}</td></tr>`);
+  $('tb').innerHTML=rows.join('');
+  $('topPid').textContent=S.pid||'—';
+  fillCalc();tick()}
+
+function edit(id,k){
+  const ph=id==='p1'||id==='p2';const key=id+(k==='s'?'start':'end');
+  const cur=ph?S[key]:(S.t[id]||{})[k];
+  const v=prompt('Time HH:MM:SS (empty = clear)',cur?clock(cur):clock(Date.now()));
+  if(v===null)return;let val=null;
+  if(v.trim()){const m=v.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!m)return alert('Use HH:MM:SS');
+    const d=new Date(cur||Date.now());d.setHours(+m[1],+m[2],+(m[3]||0),0);val=d.getTime()}
+  if(ph)S[key]=val;else T(id)[k]=val;commit()}
+
+/* ---------- top timer ---------- */
+function tick(){
+  document.querySelectorAll('[data-live]').forEach(e=>e.textContent=dur((Date.now()-e.dataset.live)/1000));
+  const top=$('top');let lbl,val,state,cls;
+  const total=S.dur*60;
+  if(S.p2start){
+    lbl='Phase 2 · remaining ('+S.dur+' min)';
+    const left=total-((S.p2end||Date.now())-S.p2start)/1000;
+    val=dur(Math.ceil(Math.max(0,left)));
+    if(!S.p2end&&left<=0){S.p2end=S.p2start+total*1000;if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;
+      try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}commit();return}
+    if(S.p2end){state='Phase 2 stopped';cls='stop'}else{state='Running';cls='run'}
+  }else if(S.p1start){
+    lbl='Phase 1 · overall';val=dur(((S.p1end||Date.now())-S.p1start)/1000);
+    if(S.p1end){state='Phase 1 stopped';cls='stop'}else{state='Running';cls='run'}
+  }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
+  $('topLbl').textContent=lbl;$('topClk').textContent=val;$('topState').textContent=state;top.className='top '+cls}
+setInterval(tick,500);
+
+/* ---------- live file saving ---------- */
+const db=()=>new Promise((r,j)=>{const q=indexedDB.open('tsw',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=j});
+async function idb(k,v){const d=await db();return new Promise(r=>{const tx=d.transaction('h',v===undefined?'readonly':'readwrite');const s=tx.objectStore('h');const q=v===undefined?s.get(k):s.put(v,k);q.onsuccess=()=>r(q.result)})}
+const canPick='showDirectoryPicker' in window;
+function status(msg,c){const e=$('saveState');e.textContent=msg;e.className='save '+(c||'')}
+const fname=ext=>S.day+'_'+(S.pid||'participant').replace(/[^\w\-]+/g,'_')+'.'+ext;
+
+async function ensurePerm(ask){
+  if(!dir)return false;
+  let p=await dir.queryPermission({mode:'readwrite'});
+  if(p!=='granted'&&ask)p=await dir.requestPermission({mode:'readwrite'});
+  return p==='granted'}
+async function liveSave(){
+  if(!S.pid){status('Enter participant ID to start live saving','bad');return}
+  if(!dir){status(canPick?'Choose a folder to enable live saving':'Live saving to a folder is not supported in this browser — use Download','bad');return}
+  if(!await ensurePerm(false)){status('Tap “Choose” to reconnect the folder','bad');return}
+  try{
+    const day=await dir.getDirectoryHandle(S.day,{create:true});   // one sub-folder per day
+    const fh=await day.getFileHandle(fname('csv'),{create:true});
+    const w=await fh.createWritable();await w.write('﻿'+csv());await w.close();
+    status('Live saved '+clock(Date.now())+' → '+dir.name+'/'+S.day+'/'+fname('csv'),'ok');
+  }catch(e){status('Save failed: '+e.message,'bad')}}
+
+$('pick').onclick=async()=>{
+  if(!canPick)return alert('This browser cannot write to a folder (iOS Safari / most mobile browsers). Use Chrome or Edge on a laptop/Android tablet, or use Download.');
+  try{
+    if(dir&&$('saveState').textContent.includes('reconnect')&&await ensurePerm(true)){liveSave();return}
+    dir=await showDirectoryPicker({mode:'readwrite',id:'thesis'});await idb('dir',dir);
+    $('folder').value=dir.name;liveSave()}catch(_){}};
+(async()=>{try{dir=await idb('dir');if(dir){$('folder').value=dir.name;liveSave()}else liveSave()}catch(_){liveSave()}})();
+
+/* ---------- calculator ---------- */
+function recTimes(){const out=[];
+  for(const t of tasks()){const x=S.t[t.id]||{};if(x.s)out.push([t.name+' start',x.s]);if(x.e)out.push([t.name+' end',x.e])}
+  if(S.p1start)out.push(['Phase 1 start',S.p1start]);if(S.p1end)out.push(['Phase 1 end',S.p1end]);
+  if(S.p2start)out.push(['Phase 2 start',S.p2start]);if(S.p2end)out.push(['Phase 2 end',S.p2end]);
+  return out.sort((a,b)=>a[1]-b[1])}
+function fillCalc(){
+  const opts='<option value="">— recorded time —</option>'+recTimes().map(([n,v])=>`<option value="${clock(v)}">${clock(v)} · ${n}</option>`).join('')+`<option value="now">Now</option>`;
+  for(const id of['sa','sb']){const v=$(id).value;$(id).innerHTML=opts;$(id).value=v}}
+for(const[s,i]of[['sa','ca'],['sb','cb']])$(s).onchange=()=>{const v=$(s).value;if(v)$(i).value=v==='now'?clock(Date.now()):v;calc()};
+$('ca').oninput=$('cb').oninput=calc;
+function calc(){const p=v=>{if(!v)return null;const[a,b,c]=v.split(':').map(Number);return a*3600+b*60+(c||0)};
+  const A=p($('ca').value),B=p($('cb').value);if(A==null||B==null)return;
+  let d=B-A;if(d<0)d+=86400;$('cr').textContent=dur(d);$('crs').textContent=d+' s · '+(d/60).toFixed(2)+' min'}
+
+/* ---------- export ---------- */
+function dataRows(){
+  const r=[['date','participant_id','phase','task','start','end','duration_s']];
+  const iso=ms=>ms?clock(ms):'';
+  const add=(ph,n,a,b)=>r.push([S.day,S.pid,ph,n,iso(a),iso(b),a&&b?secs(a,b).toFixed(1):'']);
+  for(const t of tasks()){const x=S.t[t.id]||{};if(t.grp==='parts'&&!x.s)continue;add(t.ph,t.name,x.s,x.e)}
+  add('1','PHASE 1 OVERALL',S.p1start,S.p1end);
+  add('2','PHASE 2 OVERALL ('+S.dur+' min)',S.p2start,S.p2end);
+  return r}
+const csv=()=>dataRows().map(r=>r.map(v=>/[",\n;]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(',')).join('\n');
+const xls=()=>'<html><head><meta charset="UTF-8"></head><body><table>'+dataRows().map(r=>'<tr>'+r.map(v=>'<td>'+String(v).replace(/</g,'&lt;')+'</td>').join('')+'</tr>').join('')+'</table></body></html>';
+async function download(name,content,type){
+  const blob=new Blob(['﻿'+content],{type});const file=new File([blob],name,{type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(_){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const need=()=>S.pid||(alert('Enter the participant ID first'),$('pid').focus(),false);
+$('save').onclick=()=>need()&&download(fname('csv'),csv(),'text/csv');
+$('saveX').onclick=()=>need()&&download(fname('xls'),xls(),'application/vnd.ms-excel');
+
+/* ---------- inputs ---------- */
+$('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
+$('pid').onchange=()=>liveSave();
+$('dur').onchange=e=>{S.dur=+e.target.value;commit()};
+$('p1end').onclick=()=>{if(!confirm('Conclude phase 1 now?'))return;S.p1end=Date.now();commit()};
+$('p2start').onclick=()=>{S.p2start=Date.now();commit()};
+$('p2stop').onclick=()=>{if(!confirm('End phase 2 now?'))return;S.p2end=Date.now();if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;commit()};
+$('reset').onclick=()=>{if(!confirm('Clear screen for the next participant? (Saved files stay.)'))return;S={...blank(),dur:S.dur};commit()};
+
+render();
+</script>
+</body>
+</html>
