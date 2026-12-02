@@ -189,6 +189,7 @@ function tick(){
   document.querySelectorAll('[data-live]').forEach(e=>e.textContent=dur((Date.now()-e.dataset.live)/1000));
   const top=$('top');let lbl,val,state,cls;
   const total=S.dur*60;
+  if(!S.p2start&&(S.t.n1||{}).s){S.p2start=S.t.n1.s;commit();return}   // countdown follows noise assembly 1 start
   if(S.p2start){
     lbl='Phase 2 · remaining ('+S.dur+' min)';
     const left=total-((S.p2end||Date.now())-S.p2start)/1000;
