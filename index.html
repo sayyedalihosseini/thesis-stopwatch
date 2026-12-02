@@ -60,13 +60,6 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 <div class="card">
   <label>Participant ID</label>
   <input id="pid" placeholder="e.g. P07" autocomplete="off">
-  <label>Save folder</label>
-  <div class="row">
-    <input id="folder" placeholder="Folder" readonly>
-    <button id="pick" class="dark" style="flex:0 0 auto">Choose</button>
-  </div>
-  <div class="save" id="cloudState">Cloud: waiting for participant ID</div>
-  <div class="save" id="saveState">No folder chosen</div>
 </div>
 
 <div class="card">
@@ -112,8 +105,8 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 </div>
 
 <div class="card">
-  <div class="hd"><h2>Saved sessions (cloud)</h2><button class="ghost" id="loadAll" style="padding:6px 10px">Refresh</button></div>
-  <div id="sessions" class="sub">Tap Refresh</div>
+  <button class="dark" id="loadAll" style="width:100%">Show reports</button>
+  <div id="sessions" class="sub mt" style="display:none"></div>
 </div>
 
 <div class="card">
@@ -132,7 +125,6 @@ const blank=()=>({pid:'',dur:25,t:{},p1start:null,p1end:null,p2start:null,p2end:
 function today(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function pad(n){return String(n).padStart(2,'0')}
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||blank();
-let dir=null;
 
 /* ---------- helpers ---------- */
 const clock=ms=>{if(!ms)return'–';const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
@@ -160,7 +152,7 @@ function mark(id,k){
   if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
   commit()}
-function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();liveSave();cloudSave()}
+function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave()}
 
 /* ---------- render ---------- */
 function taskRow(t){
@@ -214,36 +206,7 @@ function tick(){
   $('topLbl').textContent=lbl;$('topClk').textContent=val;$('topState').textContent=state;top.className='top '+cls}
 setInterval(tick,500);
 
-/* ---------- live file saving ---------- */
-const db=()=>new Promise((r,j)=>{const q=indexedDB.open('tsw',1);q.onupgradeneeded=()=>q.result.createObjectStore('h');q.onsuccess=()=>r(q.result);q.onerror=j});
-async function idb(k,v){const d=await db();return new Promise(r=>{const tx=d.transaction('h',v===undefined?'readonly':'readwrite');const s=tx.objectStore('h');const q=v===undefined?s.get(k):s.put(v,k);q.onsuccess=()=>r(q.result)})}
-const canPick='showDirectoryPicker' in window;
-function status(msg,c){const e=$('saveState');e.textContent=msg;e.className='save '+(c||'')}
 const fname=ext=>S.day+'_'+(S.pid||'participant').replace(/[^\w\-]+/g,'_')+'.'+ext;
-
-async function ensurePerm(ask){
-  if(!dir)return false;
-  let p=await dir.queryPermission({mode:'readwrite'});
-  if(p!=='granted'&&ask)p=await dir.requestPermission({mode:'readwrite'});
-  return p==='granted'}
-async function liveSave(){
-  if(!S.pid){status('Enter participant ID to start live saving','bad');return}
-  if(!dir){status(canPick?'Choose a folder to enable live saving':'Live saving to a folder is not supported in this browser — use Download','bad');return}
-  if(!await ensurePerm(false)){status('Tap “Choose” to reconnect the folder','bad');return}
-  try{
-    const day=await dir.getDirectoryHandle(S.day,{create:true});   // one sub-folder per day
-    const fh=await day.getFileHandle(fname('csv'),{create:true});
-    const w=await fh.createWritable();await w.write('﻿'+csv());await w.close();
-    status('Live saved '+clock(Date.now())+' → '+dir.name+'/'+S.day+'/'+fname('csv'),'ok');
-  }catch(e){status('Save failed: '+e.message,'bad')}}
-
-$('pick').onclick=async()=>{
-  if(!canPick)return alert('This browser cannot write to a folder (iOS Safari / most mobile browsers). Use Chrome or Edge on a laptop/Android tablet, or use Download.');
-  try{
-    if(dir&&$('saveState').textContent.includes('reconnect')&&await ensurePerm(true)){liveSave();return}
-    dir=await showDirectoryPicker({mode:'readwrite',id:'thesis'});await idb('dir',dir);
-    $('folder').value=dir.name;liveSave()}catch(_){}};
-(async()=>{try{dir=await idb('dir');if(dir){$('folder').value=dir.name;liveSave()}else liveSave()}catch(_){liveSave()}})();
 
 /* ---------- calculator ---------- */
 function recTimes(){const out=[];
@@ -292,11 +255,11 @@ async function cloudPush(){
   const body={id:S.day+'_'+S.pid,day:S.day,participant_id:S.pid,data:S,csv:csv(),updated_at:new Date().toISOString()};
   try{const r=await fetch(SB,{method:'POST',headers:{...H,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
     if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));
-    cst('Cloud saved '+clock(Date.now()),'ok')}
+    cst('Cloud saved '+clock(Date.now()),'ok');if(repOpen)loadSessions()}
   catch(e){cst('Cloud NOT saved ('+e.message+') — will retry on next tap','bad')}}
 window.addEventListener('online',cloudSave);
 async function loadSessions(){
-  $('sessions').textContent='Loading…';
+  if(!$('sessions').innerHTML)$('sessions').textContent='Loading…';
   try{const r=await fetch(SB+'?select=id,day,participant_id,updated_at&order=updated_at.desc&limit=200',{headers:H});
     const rows=await r.json();
     $('sessions').innerHTML=rows.length?'<table><tr><th>Day</th><th>ID</th><th></th><th></th></tr>'+rows.map(x=>
@@ -306,11 +269,12 @@ async function getS(id){const r=await fetch(SB+'?id=eq.'+encodeURIComponent(id)+
 async function dl(id){const x=await getS(id);if(x)download(id+'.csv',x.csv,'text/csv')}
 async function openS(id){if(!confirm('Load '+id+' onto the screen? (current screen is saved in cloud already)'))return;
   const x=await getS(id);if(x){S=x.data;commit()}}
-$('loadAll').onclick=loadSessions;
+let repOpen=false;
+$('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'block':'none';$('loadAll').textContent=repOpen?'Hide reports':'Show reports';if(repOpen)loadSessions()};
 
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
-$('pid').onchange=()=>{liveSave();cloudSave()};
+$('pid').onchange=()=>cloudSave();
 $('dur').onchange=e=>{S.dur=+e.target.value;commit()};
 $('p1end').onclick=()=>{if(!confirm('Conclude phase 1 now?'))return;S.p1end=Date.now();commit()};
 $('p2start').onclick=()=>{S.p2start=Date.now();commit()};
