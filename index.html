@@ -145,7 +145,11 @@ function mark(id,k){
   const now=Date.now();
   // Phase 1: starting a part (or the no-instruction assembly) finishes any open part -> no overlap
   if(k==='s'&&(id[0]==='a'||id==='concl'))for(let i=1;i<=12;i++){const x=S.t['a'+i];if(x&&x.s&&!x.e)x.e=now}
+  // Phase 2 noise block is one sequence: starting a task closes any open one
+  if(k==='s'&&id[0]==='n')for(let i=1;i<=5;i++){const x=S.t['n'+i];if(x&&x.s&&!x.e)x.e=now}
   T(id)[k]=now;
+  // ...and finishing a task starts the next one
+  if(k==='e'&&/^n[1-4]$/.test(id)){const nx=T('n'+(+id[1]+1));if(!nx.s)nx.s=now}
   if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
   if(id==='n1'&&k==='s'&&!S.p2start)S.p2start=now;           // noise block countdown starts automatically
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
@@ -157,7 +161,7 @@ function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
   const lock=(t.grp==='parts'&&S.p1end);
   return `<div class="task"><div><div class="n">${t.name}</div><div class="t">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div></div>
-  <button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>
+  ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>`}
   <button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button></div>`}
 
 function render(){
