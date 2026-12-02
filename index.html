@@ -65,6 +65,7 @@ td.e{color:var(--acc);text-decoration:underline dotted}
     <input id="folder" placeholder="Folder" readonly>
     <button id="pick" class="dark" style="flex:0 0 auto">Choose</button>
   </div>
+  <div class="save" id="cloudState">Cloud: waiting for participant ID</div>
   <div class="save" id="saveState">No folder chosen</div>
 </div>
 
@@ -111,6 +112,11 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 </div>
 
 <div class="card">
+  <div class="hd"><h2>Saved sessions (cloud)</h2><button class="ghost" id="loadAll" style="padding:6px 10px">Refresh</button></div>
+  <div id="sessions" class="sub">Tap Refresh</div>
+</div>
+
+<div class="card">
   <button class="ghost" id="reset" style="width:100%">Next participant (clear screen)</button>
 </div>
 
@@ -154,7 +160,7 @@ function mark(id,k){
   if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
   commit()}
-function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();liveSave()}
+function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();liveSave();cloudSave()}
 
 /* ---------- render ---------- */
 function taskRow(t){
@@ -273,16 +279,45 @@ const need=()=>S.pid||(alert('Enter the participant ID first'),$('pid').focus(),
 $('save').onclick=()=>need()&&download(fname('csv'),csv(),'text/csv');
 $('saveX').onclick=()=>need()&&download(fname('xls'),xls(),'application/vnd.ms-excel');
 
+
+/* ---------- cloud (Supabase) ---------- */
+const SB='https://dphullvddbebbhlesfkl.supabase.co/rest/v1/thesis_sessions';
+const SK='sb_publishable_K2c5MjsDjCYwSVldHu9VQw_BAFOvi9j';
+const H={apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'};
+function cst(m,c){const e=$('cloudState');e.textContent=m;e.className='save '+(c||'')}
+let cTimer=null;
+function cloudSave(){if(!S.pid){cst('Cloud: enter participant ID','bad');return}
+  clearTimeout(cTimer);cTimer=setTimeout(cloudPush,300)}
+async function cloudPush(){
+  const body={id:S.day+'_'+S.pid,day:S.day,participant_id:S.pid,data:S,csv:csv(),updated_at:new Date().toISOString()};
+  try{const r=await fetch(SB,{method:'POST',headers:{...H,Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(body)});
+    if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,80));
+    cst('Cloud saved '+clock(Date.now()),'ok')}
+  catch(e){cst('Cloud NOT saved ('+e.message+') — will retry on next tap','bad')}}
+window.addEventListener('online',cloudSave);
+async function loadSessions(){
+  $('sessions').textContent='Loading…';
+  try{const r=await fetch(SB+'?select=id,day,participant_id,updated_at&order=updated_at.desc&limit=200',{headers:H});
+    const rows=await r.json();
+    $('sessions').innerHTML=rows.length?'<table><tr><th>Day</th><th>ID</th><th></th><th></th></tr>'+rows.map(x=>
+      `<tr><td>${x.day}</td><td>${x.participant_id}</td><td><button style="padding:4px 8px;font-size:12px" onclick="dl('${x.id}')">CSV</button></td><td><button class="ghost" style="padding:4px 8px;font-size:12px" onclick="openS('${x.id}')">Open</button></td></tr>`).join('')+'</table>':'No sessions yet';
+  }catch(e){$('sessions').textContent='Could not load: '+e.message}}
+async function getS(id){const r=await fetch(SB+'?id=eq.'+encodeURIComponent(id)+'&select=*',{headers:H});return (await r.json())[0]}
+async function dl(id){const x=await getS(id);if(x)download(id+'.csv',x.csv,'text/csv')}
+async function openS(id){if(!confirm('Load '+id+' onto the screen? (current screen is saved in cloud already)'))return;
+  const x=await getS(id);if(x){S=x.data;commit()}}
+$('loadAll').onclick=loadSessions;
+
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
-$('pid').onchange=()=>liveSave();
+$('pid').onchange=()=>{liveSave();cloudSave()};
 $('dur').onchange=e=>{S.dur=+e.target.value;commit()};
 $('p1end').onclick=()=>{if(!confirm('Conclude phase 1 now?'))return;S.p1end=Date.now();commit()};
 $('p2start').onclick=()=>{S.p2start=Date.now();commit()};
 $('p2stop').onclick=()=>{if(!confirm('End phase 2 now?'))return;S.p2end=Date.now();if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;commit()};
 $('reset').onclick=()=>{if(!confirm('Clear screen for the next participant? (Saved files stay.)'))return;S={...blank(),dur:S.dur};commit()};
 
-render();
+render();cloudSave();
 </script>
 </body>
 </html>
