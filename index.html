@@ -81,10 +81,7 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 <div class="card">
   <div class="hd"><h2>Phase 2 · Noise block</h2>
     <select id="dur" style="width:auto;padding:6px 10px"><option value="25">25 min</option><option value="30">30 min</option></select></div>
-  <div class="row" style="margin-bottom:6px">
-    <button class="pri" id="p2start">Start phase 2</button>
-    <button class="st" id="p2stop">End phase 2</button>
-  </div>
+  <div class="sub" style="margin-bottom:6px">Countdown starts automatically with Noise assembly 1.</div>
   <div id="noise"></div>
   <div id="qc"></div>
 </div>
@@ -150,6 +147,7 @@ function mark(id,k){
   if(k==='s'&&(id[0]==='a'||id==='concl'))for(let i=1;i<=12;i++){const x=S.t['a'+i];if(x&&x.s&&!x.e)x.e=now}
   T(id)[k]=now;
   if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
+  if(id==='n1'&&k==='s'&&!S.p2start)S.p2start=now;           // noise block countdown starts automatically
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
   commit()}
 function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave()}
@@ -169,7 +167,6 @@ function render(){
   for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
   $('p1o').textContent=S.p1start?(S.p1end?'overall '+dur(secs(S.p1start,S.p1end)):'overall running'):'overall –';
   $('p1end').disabled=!S.p1start||!!S.p1end;
-  $('p2start').disabled=!!S.p2start;$('p2stop').disabled=!S.p2start||!!S.p2end;
   const rows=all.filter(t=>S.t[t.id]&&(S.t[t.id].s||S.t[t.id].e)||t.grp!=='parts').map(t=>{const x=S.t[t.id]||{};const d=secs(x.s,x.e);
     return `<tr><td>${t.name}</td><td class="e" onclick="edit('${t.id}','s')">${clock(x.s)}</td><td class="e" onclick="edit('${t.id}','e')">${clock(x.e)}</td><td>${d!=null?dur(d):''}</td></tr>`});
   rows.push(`<tr><td><b>Phase 1 overall</b></td><td class="e" onclick="edit('p1','s')">${clock(S.p1start)}</td><td class="e" onclick="edit('p1','e')">${clock(S.p1end)}</td><td>${S.p1start&&S.p1end?dur(secs(S.p1start,S.p1end)):''}</td></tr>`);
@@ -283,8 +280,6 @@ $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.s
 $('pid').onchange=()=>cloudSave();
 $('dur').onchange=e=>{S.dur=+e.target.value;commit()};
 $('p1end').onclick=()=>{if(!confirm('Conclude phase 1 now?'))return;S.p1end=Date.now();commit()};
-$('p2start').onclick=()=>{S.p2start=Date.now();commit()};
-$('p2stop').onclick=()=>{if(!confirm('End phase 2 now?'))return;S.p2end=Date.now();if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;commit()};
 $('reset').onclick=()=>{if(!confirm('Clear screen for the next participant? (Saved files stay.)'))return;S={...blank(),dur:S.dur};commit()};
 
 render();cloudSave();
