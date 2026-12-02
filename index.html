@@ -165,7 +165,8 @@ const T=id=>S.t[id]||(S.t[id]={});
 function partCount(){let n=0;for(let i=1;i<=12;i++)if(S.t['a'+i]&&S.t['a'+i].s)n=i;return n}
 function tasks(){
   const a=[];const used=partCount();
-  const show=S.p1end?used:Math.min(12,used+1);
+  const lastOpen=used&&!(S.t['a'+used]||{}).e;            // next part appears only after current one is finished
+  const show=S.p1end||lastOpen?used:Math.min(12,used+1);
   for(let i=1;i<=Math.max(show,1);i++)a.push({id:'a'+i,name:'Part '+i,ph:'1',grp:'parts'});
   a.push({id:'concl',name:'No-instruction assembly',ph:'1',grp:'concl'});
   a.push({id:'base',name:'Baseline (NC, no noise)',ph:'2',grp:'base'});
