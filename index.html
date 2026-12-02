@@ -49,6 +49,8 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.card,.task{transition:opacity .25s,filter .25s}
+.dim{opacity:.38;filter:grayscale(1)}
 </style>
 </head>
 <body>
@@ -170,6 +172,15 @@ function render(){
   $('dur').value=S.dur;
   const all=tasks();
   for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
+  // grey out future steps
+  const done={parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
+  let active=null;
+  for(const g of['parts','concl','base','noise']){const c=$(g).closest('.card');
+    if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
+  for(const g of['parts','noise']){let next=false;
+    for(const r of[...$(g).children,...(g==='noise'?$('qc').children:[])]){
+      const started=r.querySelector('.t').textContent.trim().indexOf('–')!==0;
+      r.classList.toggle('dim',!started&&next);if(!started)next=true}}
   $('p1o').textContent=S.p1start?(S.p1end?'overall '+dur(secs(S.p1start,S.p1end)):'overall running'):'overall –';
   $('p1end').disabled=!S.p1start||!!S.p1end;
   const rows=all.filter(t=>S.t[t.id]&&(S.t[t.id].s||S.t[t.id].e)||t.grp!=='parts').map(t=>{const x=S.t[t.id]||{};const d=secs(x.s,x.e);
