@@ -66,6 +66,9 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+button.soft{background:#eceef2;color:#9aa1ad}
+#pid.empty{border:2px solid var(--acc);box-shadow:0 0 0 4px rgba(47,107,255,.12)}
+#pid[readonly]{background:var(--bg);color:var(--mute);font-weight:700;border-color:var(--line)}
 summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary h2::before{content:'▸ ';color:var(--mute)}details[open] summary h2::before{content:'▾ '}
@@ -100,13 +103,15 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
 
 <div class="card">
   <label>Participant ID</label>
-  <input id="pid" placeholder="e.g. P07" autocomplete="off">
+  <div class="row"><input id="pid" placeholder="Type participant ID, e.g. P07" autocomplete="off" enterkeyhint="done">
+  <button class="ghost" id="pidEdit" style="flex:0 0 auto;display:none">Edit</button></div>
+  <div class="save" id="cloudState">Cloud: waiting for participant ID</div>
 </div>
 
 <div class="card">
   <div class="hd"><h2>Phase 1 · Assembly parts</h2><span class="tag" id="p1o">–</span></div>
   <div id="parts"></div>
-  <button class="st mt" id="p1end" style="width:100%">Conclude phase 1</button>
+  <button class="st mt" id="p1end" style="width:100%">Conclude part 1</button>
 </div>
 
 <div class="card">
@@ -218,6 +223,9 @@ function render(){
       r.classList.toggle('dim',!started&&next);if(!started)next=true}}
   $('p1o').textContent=S.p1start?(S.p1end?'overall '+dur(secs(S.p1start,S.p1end)):'overall running'):'overall –';
   $('p1end').disabled=!S.p1start||!!S.p1end;
+  { let fin=0;for(let i=1;i<=12;i++)if((S.t['a'+i]||{}).e)fin++;
+    $('p1end').classList.toggle('soft',fin<8&&!S.p1end) }      // greyed (still clickable) before 8 finished parts
+  pidUI();
   const rows=all.filter(t=>S.t[t.id]&&(S.t[t.id].s||S.t[t.id].e)||t.grp!=='parts').map(t=>{const x=S.t[t.id]||{};const d=secs(x.s,x.e);
     return `<tr><td>${t.name}</td><td class="e" onclick="edit('${t.id}','s')">${clock(x.s)}</td><td class="e" onclick="edit('${t.id}','e')">${clock(x.e)}</td><td>${d!=null?dur(d):''}</td></tr>`});
   rows.push(`<tr><td><b>Phase 1 overall</b></td><td class="e" onclick="edit('p1','s')">${clock(S.p1start)}</td><td class="e" onclick="edit('p1','e')">${clock(S.p1end)}</td><td>${S.p1start&&S.p1end?dur(secs(S.p1start,S.p1end)):''}</td></tr>`);
@@ -337,8 +345,15 @@ $('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
 $('pid').onchange=()=>cloudSave();
+let pidEditing=false;
+function pidUI(){const i=$('pid');if(document.activeElement===i&&pidEditing)return;
+  const locked=!!S.pid&&!pidEditing;i.readOnly=locked;i.classList.toggle('empty',!S.pid);
+  $('pidEdit').style.display=locked?'':'none'}
+$('pidEdit').onclick=()=>{pidEditing=true;pidUI();$('pid').focus();$('pid').select()};
+$('pid').addEventListener('blur',()=>{pidEditing=false;pidUI()});
+$('pid').addEventListener('keydown',e=>{if(e.key==='Enter')$('pid').blur()});
 $('dur').onchange=e=>{S.dur=+e.target.value;commit()};
-$('p1end').onclick=()=>{if(!confirm('Conclude phase 1 now?'))return;S.p1end=Date.now();commit()};
+$('p1end').onclick=()=>{if(!confirm('Conclude part 1 now?'))return;S.p1end=Date.now();commit()};
 $('reset').onclick=()=>{if(!confirm('Clear screen for the next participant? (Saved files stay.)'))return;S={...blank(),dur:S.dur};commit()};
 
 render();cloudSave();
