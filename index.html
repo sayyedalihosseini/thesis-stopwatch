@@ -199,9 +199,15 @@ function tick(){
     if(!S.p2end&&left<=0){S.p2end=S.p2start+total*1000;if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;
       try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}commit();return}
     if(S.p2end){state='Phase 2 stopped';cls='stop'}else{state='Running';cls='run'}
+  }else if((S.t.base||{}).s){
+    const x=S.t.base;lbl='Phase 2 · baseline';val=dur(((x.e||Date.now())-x.s)/1000);
+    if(x.e){state='Baseline done';cls='stop'}else{state='Running';cls='run'}
+  }else if(S.p1end){
+    const x=S.t.concl||{};lbl='Phase 1 · no-instruction';
+    if(!x.s){val='00:00:00';state='Ready';cls=''}
+    else{val=dur(((x.e||Date.now())-x.s)/1000);if(x.e){state='Phase 1 done';cls='stop'}else{state='Running';cls='run'}}
   }else if(S.p1start){
-    lbl='Phase 1 · overall';val=dur(((S.p1end||Date.now())-S.p1start)/1000);
-    if(S.p1end){state='Phase 1 stopped';cls='stop'}else{state='Running';cls='run'}
+    lbl='Phase 1 · parts overall';val=dur((Date.now()-S.p1start)/1000);state='Running';cls='run'
   }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
   $('topLbl').textContent=lbl;$('topClk').textContent=val;$('topState').textContent=state;top.className='top '+cls}
 setInterval(tick,500);
