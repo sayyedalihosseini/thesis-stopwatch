@@ -147,7 +147,10 @@ function tasks(){
 
 /* ---------- actions ---------- */
 function mark(id,k){
-  const now=Date.now();T(id)[k]=now;
+  const now=Date.now();
+  // Phase 1: starting a part (or the no-instruction assembly) finishes any open part -> no overlap
+  if(k==='s'&&(id[0]==='a'||id==='concl'))for(let i=1;i<=12;i++){const x=S.t['a'+i];if(x&&x.s&&!x.e)x.e=now}
+  T(id)[k]=now;
   if(id[0]==='a'&&k==='s'&&!S.p1start)S.p1start=now;
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
   commit()}
