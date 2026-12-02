@@ -66,6 +66,12 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.csave{text-align:center;font-size:11px;color:#b3b8c2;margin:4px 0 8px}.csave.bad{color:var(--bad)}
+.pidcard{transition:opacity .25s,padding .25s}
+.pidcard.locked{opacity:.45;padding:8px 12px;background:transparent;border-color:transparent}
+.pidcard.locked label{display:none}
+.pidcard.locked #pid{padding:6px 10px;font-size:14px}
+.pidcard.locked #pidEdit{padding:6px 10px;font-size:13px}
 button.soft{background:#eceef2;color:#9aa1ad}
 #pid.empty{border:2px solid var(--acc);box-shadow:0 0 0 4px rgba(47,107,255,.12)}
 #pid[readonly]{background:var(--bg);color:var(--mute);font-weight:700;border-color:var(--line)}
@@ -101,11 +107,10 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
   </div>
 </div>
 
-<div class="card">
+<div class="card pidcard" id="pidCard">
   <label>Participant ID</label>
   <div class="row"><input id="pid" placeholder="Type participant ID, e.g. P07" autocomplete="off" enterkeyhint="done">
   <button class="ghost" id="pidEdit" style="flex:0 0 auto;display:none">Edit</button></div>
-  <div class="save" id="cloudState">Cloud: waiting for participant ID</div>
 </div>
 
 <div class="card">
@@ -155,6 +160,7 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
   <button class="link" id="saveX">Download Excel</button>
 </div>
 <div id="sessions" class="card sub" style="display:none"></div>
+<div class="csave" id="cloudState">Cloud: waiting for participant ID</div>
 
 
 <script>
@@ -317,7 +323,7 @@ $('saveX').onclick=()=>need()&&download(fname('xls'),xls(),'application/vnd.ms-e
 const SB='https://dphullvddbebbhlesfkl.supabase.co/rest/v1/thesis_sessions';
 const SK='sb_publishable_K2c5MjsDjCYwSVldHu9VQw_BAFOvi9j';
 const H={apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'};
-function cst(m,c){const e=$('cloudState');e.textContent=m;e.className='save '+(c||'')}
+function cst(m,c){const e=$('cloudState');e.textContent=m;e.className='csave '+(c||'')}
 let cTimer=null;
 function cloudSave(){if(!S.pid){cst('Cloud: enter participant ID','bad');return}
   clearTimeout(cTimer);cTimer=setTimeout(cloudPush,300)}
@@ -348,7 +354,7 @@ $('pid').onchange=()=>cloudSave();
 let pidEditing=false;
 function pidUI(){const i=$('pid');if(document.activeElement===i&&pidEditing)return;
   const locked=!!S.pid&&!pidEditing;i.readOnly=locked;i.classList.toggle('empty',!S.pid);
-  $('pidEdit').style.display=locked?'':'none'}
+  $('pidEdit').style.display=locked?'':'none';$('pidCard').classList.toggle('locked',locked)}
 $('pidEdit').onclick=()=>{pidEditing=true;pidUI();$('pid').focus();$('pid').select()};
 $('pid').addEventListener('blur',()=>{pidEditing=false;pidUI()});
 $('pid').addEventListener('keydown',e=>{if(e.key==='Enter')$('pid').blur()});
