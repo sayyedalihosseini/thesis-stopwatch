@@ -9,16 +9,29 @@
 :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:#16a34a;--bad:#e11d48;--soft:#eef3ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 40px}
-.top{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);margin:0 -12px 12px;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;border-bottom:2px solid var(--line);box-shadow:0 6px 18px rgba(20,24,40,.08);display:flex;flex-direction:column;align-items:center;text-align:center}
-.top .meta{display:flex;justify-content:space-between;width:100%;align-items:center}
-.top .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute);font-weight:600}
-.top .clk{font-size:clamp(52px,16vw,72px);font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-2px;line-height:1}
-.top .side{text-align:right;font-size:12px;color:var(--mute)}
-.top .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:5px}
-.top.run .clk{color:var(--acc)}.top.run{border-bottom-color:var(--acc)} .top.run .dot{background:var(--ok)}
-.top.stop{animation:flash 1s steps(2) infinite}
-.top.stop .clk{color:var(--bad)} .top.stop .dot{background:var(--bad)}
-@keyframes flash{50%{background:#ffd5df}}.top.stop{border-bottom-color:var(--bad)}
+.top{position:sticky;top:0;z-index:5;margin:0 -12px 14px;padding:calc(8px + env(safe-area-inset-top)) 16px 14px;background:radial-gradient(120% 90% at 50% 0%,#ffffff 0%,#f3f5fa 100%);border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(20,24,40,.08);display:flex;flex-direction:column;align-items:center;--c:#9aa1ad;--glow:rgba(154,161,173,.0)}
+.top.run{--c:var(--acc);--glow:rgba(47,107,255,.22)}
+.top.stop{--c:var(--bad);--glow:rgba(225,29,72,.28)}
+.top .meta{display:flex;justify-content:space-between;width:100%;align-items:center;font-size:12px;color:var(--mute)}
+.top .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
+.top.run .dot{animation:pulse 1.6s ease-in-out infinite}
+.top .pidchip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-weight:700;color:var(--ink)}
+.dial{position:relative;width:min(64vw,236px);aspect-ratio:1;margin-top:4px;filter:drop-shadow(0 8px 22px var(--glow))}
+.dial svg{width:100%;height:100%;display:block}
+.dial .face{fill:#fff;stroke:#eef0f4;stroke-width:1}
+.dial .tk{stroke:#d5d9e1;stroke-width:1.2;stroke-linecap:round}
+.dial .tk.m{stroke:#9aa1ad;stroke-width:2.2}
+.dial .track{fill:none;stroke:#eef0f4;stroke-width:9}
+.dial .arc{fill:none;stroke:var(--c);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
+.dial .knob{fill:#fff;stroke:var(--c);stroke-width:3.5;transition:stroke .3s}
+.dial .ctr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.top .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mute);font-weight:700;max-width:70%}
+.top .clk{font-size:clamp(40px,13vw,52px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;line-height:1.05;color:var(--ink);margin:4px 0 2px}
+.top.run .clk{color:var(--acc)}
+.top .st8{font-size:12px;font-weight:600;color:var(--c)}
+.top.stop .dial{animation:flash 1s ease-in-out infinite}
+@keyframes flash{50%{transform:scale(1.035);filter:drop-shadow(0 0 28px rgba(225,29,72,.55))}}
+@keyframes pulse{50%{opacity:.25}}
 h2{font-size:15px;margin:0;font-weight:650}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
@@ -64,8 +77,21 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
 <body>
 
 <div class="top" id="top">
-  <div class="meta"><div class="lbl" id="topLbl">Overall</div><div class="side"><span class="dot"></span><span id="topState">Not started</span> · <b id="topPid">—</b></div></div>
-  <div class="clk" id="topClk">00:00:00</div>
+  <div class="meta"><span><span class="dot"></span><span id="topMeta">Stopwatch</span></span><span class="pidchip" id="topPid">—</span></div>
+  <div class="dial">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="face" cx="100" cy="100" r="97"/>
+      <g id="ticks"></g>
+      <circle class="track" cx="100" cy="100" r="78"/>
+      <circle class="arc" id="arc" cx="100" cy="100" r="78" transform="rotate(-90 100 100)"/>
+      <circle class="knob" id="knob" cx="100" cy="22" r="6.5"/>
+    </svg>
+    <div class="ctr">
+      <div class="lbl" id="topLbl">Overall</div>
+      <div class="clk" id="topClk">00:00:00</div>
+      <div class="st8" id="topState">Not started</div>
+    </div>
+  </div>
 </div>
 
 <div class="card">
@@ -207,28 +233,35 @@ function edit(id,k){
 /* ---------- top timer ---------- */
 function tick(){
   document.querySelectorAll('[data-live]').forEach(e=>e.textContent=dur((Date.now()-e.dataset.live)/1000));
-  const top=$('top');let lbl,val,state,cls;
+  const top=$('top');let lbl,val,state,cls,fr=0;const now=Date.now();
   const total=S.dur*60;
   if(!S.p2start&&(S.t.n1||{}).s){S.p2start=S.t.n1.s;commit();return}   // countdown follows noise assembly 1 start
   if(S.p2start){
-    lbl='Phase 2 · remaining ('+S.dur+' min)';
+    lbl='Noise · '+S.dur+' min left';
     const left=total-((S.p2end||Date.now())-S.p2start)/1000;
-    val=dur(Math.ceil(Math.max(0,left)));
+    val=dur(Math.ceil(Math.max(0,left)));fr=Math.max(0,left)/total;
     if(!S.p2end&&left<=0){S.p2end=S.p2start+total*1000;if(T('qc').s&&!T('qc').e)T('qc').e=S.p2end;
       try{navigator.vibrate&&navigator.vibrate([400,200,400])}catch(_){}commit();return}
     if(S.p2end){state='Phase 2 stopped';cls='stop'}else{state='Running';cls='run'}
   }else if((S.t.base||{}).s){
-    const x=S.t.base;lbl='Phase 2 · baseline';val=dur(((x.e||Date.now())-x.s)/1000);
+    const x=S.t.base;lbl='Baseline';val=dur(((x.e||now)-x.s)/1000);fr=sweep((x.e||now)-x.s);
     if(x.e){state='Baseline done';cls='stop'}else{state='Running';cls='run'}
   }else if(S.p1end){
-    const x=S.t.concl||{};lbl='Phase 1 · no-instruction';
+    const x=S.t.concl||{};lbl='No-instruction';
     if(!x.s){val='00:00:00';state='Ready';cls=''}
-    else{val=dur(((x.e||Date.now())-x.s)/1000);if(x.e){state='Phase 1 done';cls='stop'}else{state='Running';cls='run'}}
+    else{val=dur(((x.e||now)-x.s)/1000);fr=sweep((x.e||now)-x.s);if(x.e){state='Phase 1 done';cls='stop'}else{state='Running';cls='run'}}
   }else if(S.p1start){
-    lbl='Phase 1 · parts overall';val=dur((Date.now()-S.p1start)/1000);state='Running';cls='run'
+    lbl='Assembly parts';val=dur((now-S.p1start)/1000);fr=sweep(now-S.p1start);state='Running';cls='run'
   }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
-  $('topLbl').textContent=lbl;$('topClk').textContent=val;$('topState').textContent=state;top.className='top '+cls}
-setInterval(tick,500);
+  $('topLbl').textContent=lbl;$('topClk').textContent=val.startsWith('00:')?val.slice(3):val;$('topState').textContent=state;top.className='top '+cls;
+  $('topMeta').textContent=S.p2start?'Phase 2 · part 2':(S.t.base||{}).s?'Phase 2 · part 1':S.p1start?'Phase 1':'Ready';
+  const C=2*Math.PI*78;$('arc').style.strokeDasharray=C;$('arc').style.strokeDashoffset=C*(1-fr);
+  const a=fr*2*Math.PI-Math.PI/2;$('knob').setAttribute('cx',100+78*Math.cos(a));$('knob').setAttribute('cy',100+78*Math.sin(a))}
+function sweep(ms){return (ms%60000)/60000}   // elapsed: ring sweeps once per minute
+(function(){let g='';for(let i=0;i<60;i++){const a=i*6*Math.PI/180,m=i%5===0,r1=m?86:89,r2=94;
+  g+=`<line class="tk${m?' m':''}" x1="${100+r1*Math.sin(a)}" y1="${100-r1*Math.cos(a)}" x2="${100+r2*Math.sin(a)}" y2="${100-r2*Math.cos(a)}"/>`}
+  $('ticks').innerHTML=g})();
+setInterval(tick,250);
 
 const fname=ext=>S.day+'_'+(S.pid||'participant').replace(/[^\w\-]+/g,'_')+'.'+ext;
 
