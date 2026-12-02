@@ -82,7 +82,7 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 <div class="card">
   <div class="hd"><h2>Phase 2 · Noise block</h2>
     <select id="dur" style="width:auto;padding:6px 10px"><option value="25">25 min</option><option value="30">30 min</option></select></div>
-  <div class="sub" style="margin-bottom:6px">Countdown starts automatically with Noise assembly 1.</div>
+  <div class="sub" style="margin-bottom:6px">Countdown starts with Noise assembly 1. Each Start finishes the previous assembly; finishing assembly 5 starts quality control.</div>
   <div id="noise"></div>
   <div id="qc"></div>
 </div>
@@ -163,7 +163,7 @@ function taskRow(t){
   const lock=(t.grp==='parts'&&S.p1end);
   return `<div class="task"><div><div class="n">${t.name}</div><div class="t">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div></div>
   ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>`}
-  <button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button></div>`}
+  ${/^n[1-4]$/.test(t.id)?'<span class="tag">auto</span>':`<button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button>`}</div>`}
 
 function render(){
   if(document.activeElement!==$('pid'))$('pid').value=S.pid;
