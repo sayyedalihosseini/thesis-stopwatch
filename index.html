@@ -9,7 +9,11 @@
 :root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:#16a34a;--bad:#e11d48;--soft:#eef3ff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 40px}
-.top{position:sticky;top:0;z-index:5;margin:0 -12px 14px;padding:calc(8px + env(safe-area-inset-top)) 16px 14px;background:radial-gradient(120% 90% at 50% 0%,#ffffff 0%,#f3f5fa 100%);border-bottom:1px solid var(--line);box-shadow:0 10px 30px rgba(20,24,40,.08);display:flex;flex-direction:column;align-items:center;--c:#9aa1ad;--glow:rgba(154,161,173,.0)}
+.top{position:sticky;top:0;z-index:5;margin:0 -12px -14px;padding:calc(8px + env(safe-area-inset-top)) 16px 40px;background:transparent;isolation:isolate;display:flex;flex-direction:column;align-items:center;--c:#9aa1ad;--glow:rgba(154,161,173,.0)}
+.top::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(246,247,249,.92) 0%,rgba(246,247,249,.75) 62%,rgba(246,247,249,0) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 65%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 65%,transparent 100%)}
 .top.run{--c:var(--acc);--glow:rgba(47,107,255,.22)}
 .top.stop{--c:var(--bad);--glow:rgba(225,29,72,.28)}
 .top .meta{display:flex;justify-content:space-between;width:100%;align-items:center;font-size:12px;color:var(--mute)}
