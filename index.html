@@ -264,11 +264,11 @@ function tick(){
     if(S.p2end){state='Phase 2 stopped';cls='stop'}else{state='Running';cls='run'}
   }else if((S.t.base||{}).s){
     const x=S.t.base;lbl='Baseline';val=dur(((x.e||now)-x.s)/1000);fr=sweep((x.e||now)-x.s);
-    if(x.e){state='Baseline done';cls='stop'}else{state='Running';cls='run'}
+    if(x.e){state='Baseline done';cls=''}else{state='Running';cls='run'}
   }else if(S.p1end){
     const x=S.t.concl||{};lbl='No-instruction';
     if(!x.s){val='00:00:00';state='Ready';cls=''}
-    else{val=dur(((x.e||now)-x.s)/1000);fr=sweep((x.e||now)-x.s);if(x.e){state='Phase 1 done';cls='stop'}else{state='Running';cls='run'}}
+    else{val=dur(((x.e||now)-x.s)/1000);fr=sweep((x.e||now)-x.s);if(x.e){state='Phase 1 done';cls=''}else{state='Running';cls='run'}}
   }else if(S.p1start){
     lbl='Assembly parts';val=dur((now-S.p1start)/1000);fr=sweep(now-S.p1start);state='Running';cls='run'
   }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
