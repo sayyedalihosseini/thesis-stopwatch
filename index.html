@@ -66,6 +66,7 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.task.faded .n,.task.faded .t,.task.faded .tag{color:#c3c7cf}.task.faded .t b{color:#c3c7cf}
 .csave{text-align:center;font-size:11px;color:#b3b8c2;margin:4px 0 8px}.csave.bad{color:var(--bad)}
 .pidcard{transition:opacity .25s,padding .25s}
 .pidcard.locked{opacity:.45;padding:8px 12px;background:transparent;border-color:transparent}
@@ -223,7 +224,9 @@ function render(){
   let active=null;
   for(const g of['parts','concl','base','noise']){const c=$(g).closest('.card');
     if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
-  for(const g of['parts','noise']){let next=false;
+  { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
+    [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
+  for(const g of['parts']){let next=false;
     for(const r of[...$(g).children,...(g==='noise'?$('qc').children:[])]){
       const started=r.querySelector('.t').textContent.trim().indexOf('–')!==0;
       r.classList.toggle('dim',!started&&next);if(!started)next=true}}
