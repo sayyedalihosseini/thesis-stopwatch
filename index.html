@@ -66,6 +66,12 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.mback{position:fixed;inset:0;z-index:50;background:rgba(22,24,29,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadein .15s}
+.mbox{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.2);animation:popin .18s ease-out}
+.mbox p{margin:0 0 14px;font-size:15px;font-weight:600;line-height:1.4}
+.mbox input{margin-bottom:14px;font-size:18px;text-align:center;font-variant-numeric:tabular-nums}
+.mbox .row button{padding:12px}
+@keyframes fadein{from{opacity:0}}@keyframes popin{from{transform:scale(.94);opacity:0}}
 .task.faded .n,.task.faded .t,.task.faded .tag{color:#c3c7cf}.task.faded .t b{color:#c3c7cf}
 .csave{text-align:center;font-size:11px;color:#b3b8c2;margin:4px 0 8px}.csave.bad{color:var(--bad)}
 .pidcard{transition:opacity .25s,padding .25s}
@@ -172,6 +178,23 @@ function today(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 function pad(n){return String(n).padStart(2,'0')}
 let S=JSON.parse(localStorage.getItem(KEY)||'null')||blank();
 
+
+/* ---------- in-app dialogs (replace native alert/confirm/prompt) ---------- */
+function uiModal(msg,{input=null,ok='OK',cancel='Cancel'}={}){
+  return new Promise(res=>{
+    const b=document.createElement('div');b.className='mback';
+    b.innerHTML=`<div class="mbox"><p></p>${input!==null?'<input>':''}<div class="row">${cancel?`<button class="ghost" data-c>${cancel}</button>`:''}<button class="pri" data-o>${ok}</button></div></div>`;
+    b.querySelector('p').textContent=msg;const i=b.querySelector('input');if(i)i.value=input;
+    const done=v=>{b.remove();res(v)};
+    b.querySelector('[data-o]').onclick=()=>done(i?i.value:true);
+    const c=b.querySelector('[data-c]');if(c)c.onclick=()=>done(i?null:false);
+    b.onclick=e=>{if(e.target===b)done(i?null:false)};
+    if(i)i.onkeydown=e=>{if(e.key==='Enter')done(i.value)};
+    document.body.append(b);(i||b.querySelector('[data-o]')).focus()})}
+const uiConfirm=m=>uiModal(m,{ok:'Yes'});
+const uiPrompt=(m,d)=>uiModal(m,{input:d||''});
+const uiAlert=m=>uiModal(m,{cancel:null});
+
 /* ---------- helpers ---------- */
 const clock=ms=>{if(!ms)return'–';const d=new Date(ms);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
 const dur=s=>{s=Math.max(0,Math.round(s));return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60)};
@@ -243,12 +266,12 @@ function render(){
   $('topPid').textContent=S.pid||'—';
   fillCalc();tick()}
 
-function edit(id,k){
+async function edit(id,k){
   const ph=id==='p1'||id==='p2';const key=id+(k==='s'?'start':'end');
   const cur=ph?S[key]:(S.t[id]||{})[k];
-  const v=prompt('Time HH:MM:SS (empty = clear)',cur?clock(cur):clock(Date.now()));
+  const v=await uiPrompt('Time HH:MM:SS (empty = clear)',cur?clock(cur):clock(Date.now()));
   if(v===null)return;let val=null;
-  if(v.trim()){const m=v.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!m)return alert('Use HH:MM:SS');
+  if(v.trim()){const m=v.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);if(!m)return uiAlert('Use HH:MM:SS');
     const d=new Date(cur||Date.now());d.setHours(+m[1],+m[2],+(m[3]||0),0);val=d.getTime()}
   if(ph)S[key]=val;else T(id)[k]=val;commit()}
 
@@ -317,7 +340,7 @@ async function download(name,content,type){
   const blob=new Blob(['﻿'+content],{type});const file=new File([blob],name,{type});
   if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(_){}}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
-const need=()=>S.pid||(alert('Enter the participant ID first'),$('pid').focus(),false);
+const need=()=>S.pid||(uiAlert('Enter the participant ID first'),$('pid').focus(),false);
 $('save').onclick=()=>need()&&download(fname('csv'),csv(),'text/csv');
 $('saveX').onclick=()=>need()&&download(fname('xls'),xls(),'application/vnd.ms-excel');
 
@@ -346,7 +369,7 @@ async function loadSessions(){
   }catch(e){$('sessions').textContent='Could not load: '+e.message}}
 async function getS(id){const r=await fetch(SB+'?id=eq.'+encodeURIComponent(id)+'&select=*',{headers:H});return (await r.json())[0]}
 async function dl(id){const x=await getS(id);if(x)download(id+'.csv',x.csv,'text/csv')}
-async function openS(id){if(!confirm('Load '+id+' onto the screen? (current screen is saved in cloud already)'))return;
+async function openS(id){if(!await uiConfirm('Load '+id+' onto the screen? (current screen is saved in cloud already)'))return;
   const x=await getS(id);if(x){S=x.data;commit()}}
 let repOpen=false;
 $('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'block':'none';$('loadAll').textContent=repOpen?'Hide reports':'Show reports';if(!repOpen)$('sessions').innerHTML='';if(repOpen)loadSessions()};
@@ -362,8 +385,8 @@ $('pidEdit').onclick=()=>{pidEditing=true;pidUI();$('pid').focus();$('pid').sele
 $('pid').addEventListener('blur',()=>{pidEditing=false;pidUI()});
 $('pid').addEventListener('keydown',e=>{if(e.key==='Enter')$('pid').blur()});
 $('dur').onchange=e=>{S.dur=+e.target.value;commit()};
-$('p1end').onclick=()=>{if(!confirm('Conclude part 1 now?'))return;S.p1end=Date.now();commit()};
-$('reset').onclick=()=>{if(!confirm('Clear screen for the next participant? (Saved files stay.)'))return;S={...blank(),dur:S.dur};commit()};
+$('p1end').onclick=async()=>{if(!await uiConfirm('Conclude part 1 now?'))return;S.p1end=Date.now();commit()};
+$('reset').onclick=async()=>{if(!await uiConfirm('Clear screen for the next participant? Data is already saved in the cloud.'))return;S={...blank(),dur:S.dur};commit()};
 
 render();cloudSave();
 </script>
