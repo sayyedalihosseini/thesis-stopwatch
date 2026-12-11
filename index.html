@@ -66,10 +66,12 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
-.adj{display:flex;gap:4px;align-items:center;margin-top:5px;font-size:11px;color:var(--mute)}
-.adj span{font-weight:700;margin:0 2px 0 4px}.adj span:first-child{margin-left:0}
-.adj button{padding:3px 8px;font-size:12px;border-radius:7px;background:var(--bg);color:var(--ink);font-weight:600}
-button.back{width:100%;margin-top:8px;padding:8px;font-size:13px}
+.task .t{cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16181d;color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;z-index:60;animation:fadein .15s}
+.adj{display:flex;gap:2px;align-items:center;margin-top:3px;font-size:10px;color:#c3c7cf}
+.adj span{font-weight:600;margin:0 1px 0 6px}.adj span:first-child{margin-left:0}
+.adj button{padding:2px 6px;font-size:11px;border-radius:6px;background:transparent;color:#aeb3bd;font-weight:500}
+button.back{display:block;margin:6px auto 0;padding:4px 8px;font-size:12px;font-weight:500;border:0;background:transparent;color:#aeb3bd}
 .mback{position:fixed;inset:0;z-index:50;background:rgba(22,24,29,.35);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadein .15s}
 .mbox{background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px;box-shadow:0 20px 50px rgba(0,0,0,.2);animation:popin .18s ease-out}
 .mbox p{margin:0 0 14px;font-size:15px;font-weight:600;line-height:1.4}
@@ -224,6 +226,10 @@ let HIST=JSON.parse(localStorage.getItem(KEY+'-h')||'[]');
 const grpOf=id=>id[0]==='a'||id==='p1end'?'parts':id[0]==='n'||id==='qc'?'noise':'other';
 function snap(id){HIST.push({g:grpOf(id),s:JSON.stringify(S)});if(HIST.length>60)HIST.shift();localStorage.setItem(KEY+'-h',JSON.stringify(HIST))}
 function back(g){const h=HIST[HIST.length-1];if(!h||h.g!==g)return;HIST.pop();localStorage.setItem(KEY+'-h',JSON.stringify(HIST));S=JSON.parse(h.s);commit()}
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1500)}
+async function copyTime(id){const x=S.t[id]||{};if(!x.s)return;const v=dur(((x.e||Date.now())-x.s)/1000);
+  try{await navigator.clipboard.writeText(v)}catch(_){const a=document.createElement('textarea');a.value=v;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
+  toast('Copied '+v)}
 function nudge(id,k,d){const x=T(id);if(!x[k])return;x[k]+=d*1000;if(id==='a1'&&k==='s')S.p1start=x[k];commit()}
 function mark(id,k){snap(id);
   const now=Date.now();
@@ -244,7 +250,7 @@ function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave
 function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
   const lock=(t.grp==='parts'&&S.p1end);
-  return `<div class="task"><div><div class="n">${t.name}</div><div class="t">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div>${t.grp==='parts'&&x.s?`<div class="adj"><span>S</span><button onclick="nudge('${t.id}','s',-5)">−5</button><button onclick="nudge('${t.id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${t.id}','e',-5)">−5</button><button onclick="nudge('${t.id}','e',5)">+5</button>`:''}</div>`:''}</div>
+  return `<div class="task"><div><div class="n">${t.name}</div><div class="t" onclick="copyTime('${t.id}')">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div>${t.grp==='parts'&&x.s?`<div class="adj"><span>S</span><button onclick="nudge('${t.id}','s',-5)">−5</button><button onclick="nudge('${t.id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${t.id}','e',-5)">−5</button><button onclick="nudge('${t.id}','e',5)">+5</button>`:''}</div>`:''}</div>
   ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>`}
   ${/^n[1-4]$/.test(t.id)?'<span class="tag">auto</span>':`<button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button>`}</div>`}
 
