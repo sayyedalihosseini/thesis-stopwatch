@@ -231,7 +231,8 @@ async function copyTime(id){const x=S.t[id]||{};if(!x.s)return;let v=dur(((x.e||
   try{await navigator.clipboard.writeText(v)}catch(_){const a=document.createElement('textarea');a.value=v;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
   toast('Copied '+v)}
 function nudge(id,k,d){const x=T(id);if(!x[k])return;x[k]+=d*1000;if(id==='a1'&&k==='s')S.p1start=x[k];commit()}
-function mark(id,k){snap(id);
+function mark(id,k){
+  if(k==='s'&&/^n[2-5]$/.test(id)&&!(S.t['n'+(+id[1]-1)]||{}).s)return;   // noise block is strictly consecutivesnap(id);
   const now=Date.now();
   // Phase 1: starting a part (or the no-instruction assembly) finishes any open part -> no overlap
   if(k==='s'&&(id[0]==='a'||id==='concl'))for(let i=1;i<=12;i++){const x=S.t['a'+i];if(x&&x.s&&!x.e)x.e=now}
@@ -251,7 +252,7 @@ function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
   const lock=(t.grp==='parts'&&S.p1end);
   return `<div class="task"><div><div class="n">${t.name}</div><div class="t" onclick="copyTime('${t.id}')">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div>${t.grp==='parts'&&x.s?`<div class="adj"><span>S</span><button onclick="nudge('${t.id}','s',-5)">−5</button><button onclick="nudge('${t.id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${t.id}','e',-5)">−5</button><button onclick="nudge('${t.id}','e',5)">+5</button>`:''}</div>`:''}</div>
-  ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock?'disabled':''}>Start</button>`}
+  ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock||(/^n[2-5]$/.test(t.id)&&!(S.t['n'+(+t.id[1]-1)]||{}).s)?'disabled':''}>Start</button>`}
   ${/^n[1-4]$/.test(t.id)?'<span class="tag">auto</span>':`<button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button>`}</div>`}
 
 function render(){
