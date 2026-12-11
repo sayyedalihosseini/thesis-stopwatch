@@ -227,7 +227,7 @@ const grpOf=id=>id[0]==='a'||id==='p1end'?'parts':id[0]==='n'||id==='qc'?'noise'
 function snap(id){HIST.push({g:grpOf(id),s:JSON.stringify(S)});if(HIST.length>60)HIST.shift();localStorage.setItem(KEY+'-h',JSON.stringify(HIST))}
 function back(g){const h=HIST[HIST.length-1];if(!h||h.g!==g)return;HIST.pop();localStorage.setItem(KEY+'-h',JSON.stringify(HIST));S=JSON.parse(h.s);commit()}
 function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),1500)}
-async function copyTime(id){const x=S.t[id]||{};if(!x.s)return;const v=dur(((x.e||Date.now())-x.s)/1000);
+async function copyTime(id){const x=S.t[id]||{};if(!x.s)return;let v=dur(((x.e||Date.now())-x.s)/1000);if(v.startsWith('00:'))v=v.slice(3);
   try{await navigator.clipboard.writeText(v)}catch(_){const a=document.createElement('textarea');a.value=v;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
   toast('Copied '+v)}
 function nudge(id,k,d){const x=T(id);if(!x[k])return;x[k]+=d*1000;if(id==='a1'&&k==='s')S.p1start=x[k];commit()}
