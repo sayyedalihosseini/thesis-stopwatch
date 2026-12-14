@@ -32,6 +32,7 @@ body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
 .top .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mute);font-weight:700;max-width:70%}
 .top .clk{font-size:clamp(40px,13vw,52px);font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-1.5px;line-height:1.05;color:var(--ink);margin:4px 0 2px}
 .top.run .clk{color:var(--acc)}
+.top .clk.long{font-size:clamp(28px,8.5vw,34px);letter-spacing:-1px}
 .top .st8{font-size:12px;font-weight:600;color:var(--c)}
 .top.stop .dial{animation:flash 1s ease-in-out infinite}
 @keyframes flash{50%{transform:scale(1.035);filter:drop-shadow(0 0 28px rgba(225,29,72,.55))}}
@@ -317,7 +318,7 @@ function tick(){
   }else if(S.p1start){
     lbl='Assembly parts';val=dur((now-S.p1start)/1000);fr=sweep(now-S.p1start);state='Running';cls='run'
   }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
-  $('topLbl').textContent=lbl;$('topClk').textContent=val.startsWith('00:')?val.slice(3):val;$('topState').textContent=state;top.className='top '+cls;
+  $('topLbl').textContent=lbl;$('topClk').textContent=val.startsWith('00:')?val.slice(3):val;$('topClk').classList.toggle('long',!val.startsWith('00:'));$('topState').textContent=state;top.className='top '+cls;
   $('topMeta').textContent=S.p2start?'Phase 2 · part 2':(S.t.base||{}).s?'Phase 2 · part 1':S.p1start?'Phase 1':'Ready';
   const C=2*Math.PI*78;$('arc').style.strokeDasharray=C;$('arc').style.strokeDashoffset=C*(1-fr);
   const a=fr*2*Math.PI-Math.PI/2;$('knob').setAttribute('cx',100+78*Math.cos(a));$('knob').setAttribute('cy',100+78*Math.sin(a))}
