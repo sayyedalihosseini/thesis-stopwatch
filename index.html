@@ -266,8 +266,10 @@ function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave
 const REST=180;
 function restRow(id){const x=S.t[id]||{};const el=x.s?Math.min(REST,((x.e||Date.now())-x.s)/1000):0;
   return `<div class="rest"><div class="rbar"><i id="${id}bar" style="width:${el/REST*100}%"></i></div>
-  <div class="row" style="margin-top:8px"><div class="t" id="${id}txt">${x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>
-  <button class="go" style="flex:0 0 auto" onclick="mark('${id}','s')" ${x.s?'disabled':''}>Start</button></div></div>`}
+  <div class="row" style="margin-top:8px"><div class="t" id="${id}txt">${x.skip?(x.s?'Skipped early · '+clock(x.s)+' → '+clock(x.e):'Skipped'):x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>
+  <button class="ghost" style="flex:0 0 auto" onclick="skipRest('${id}')" ${x.e||x.skip?'disabled':''}>Skip</button>
+  <button class="go" style="flex:0 0 auto" onclick="mark('${id}','s')" ${x.s||x.skip?'disabled':''}>Start</button></div></div>`}
+function skipRest(id){const x=T(id);if(x.e||x.skip)return;x.skip=true;if(x.s)x.e=Date.now();commit()}
 function mmss(s){s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)}
 function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
@@ -283,7 +285,7 @@ function render(){
   for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
   for(const g of['r1','r2'])$(g).innerHTML=restRow(g);
   // grey out future steps
-  const done={r1:!!(S.t.r1||{}).e,r2:!!(S.t.r2||{}).e,parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
+  const done={r1:!!((S.t.r1||{}).e||(S.t.r1||{}).skip),r2:!!((S.t.r2||{}).e||(S.t.r2||{}).skip),parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
   let active=null;
   for(const g of['r1','parts','concl','r2','base','noise']){const c=$(g).closest('.card');
     if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
@@ -379,7 +381,7 @@ function dataRows(){
   const r=[['date','participant_id','phase','task','start','end','duration_s']];
   const iso=ms=>ms?clock(ms):'';
   const add=(ph,n,a,b)=>r.push([S.day,S.pid,ph,n,iso(a),iso(b),a&&b?secs(a,b).toFixed(1):'']);
-  for(const t of tasks()){const x=S.t[t.id]||{};if(t.grp==='parts'&&!x.s)continue;add(t.ph,t.name,x.s,x.e)}
+  for(const t of tasks()){const x=S.t[t.id]||{};if(t.grp==='parts'&&!x.s)continue;add(t.ph,t.name+(x.skip?' (skipped)':''),x.s,x.e)}
   add('1','PHASE 1 OVERALL',S.p1start,S.p1end);
   add('2','PHASE 2 OVERALL ('+S.dur+' min)',S.p2start,S.p2end);
   return r}
