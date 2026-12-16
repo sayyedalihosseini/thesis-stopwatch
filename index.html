@@ -297,6 +297,7 @@ function render(){
     if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
   { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
     [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
+  for(const g of['r1','r2'])if(done[g])$(g).closest('.card').classList.add('dim');   // finished/skipped rest: fully greyed
   for(const g of['parts']){let next=false;
     for(const r of[...$(g).children,...(g==='noise'?$('qc').children:[])]){
       const started=r.querySelector('.t').textContent.trim().indexOf('–')!==0;
