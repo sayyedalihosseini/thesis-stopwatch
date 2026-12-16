@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <title>Thesis Stopwatch</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:#2f6bff;--bad:#e11d48;--soft:#eef3ff}
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#7a808c;--line:#e7e9ee;--acc:#2f6bff;--ok:var(--acc);--bad:#e11d48;--soft:color-mix(in srgb,var(--acc) 9%,#fff)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;max-width:520px;padding:0 12px 40px}
 .top{position:sticky;top:0;z-index:5;margin:0 -12px -14px;padding:calc(8px + env(safe-area-inset-top)) 16px 40px;background:transparent;isolation:isolate;display:flex;flex-direction:column;align-items:center;--c:#9aa1ad;--glow:rgba(154,161,173,.0)}
@@ -14,7 +14,7 @@ body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-sy
   background:linear-gradient(to bottom,rgba(246,247,249,.92) 0%,rgba(246,247,249,.75) 62%,rgba(246,247,249,0) 100%);
   -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
   -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 65%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 65%,transparent 100%)}
-.top.run{--c:var(--acc);--glow:rgba(47,107,255,.22)}
+.top.run{--c:var(--acc);--glow:color-mix(in srgb,var(--acc) 22%,transparent)}
 .top.stop{--c:var(--bad);--glow:rgba(225,29,72,.28)}
 .top .meta{display:flex;justify-content:space-between;width:100%;align-items:center;font-size:12px;color:var(--mute)}
 .top .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:1px}
@@ -46,7 +46,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-ra
 .row{display:flex;gap:8px;align-items:center}.row>*{flex:1}
 button{font:inherit;font-weight:600;border:0;border-radius:10px;padding:10px 12px;cursor:pointer;background:var(--soft);color:var(--acc)}
 button.pri{background:var(--acc);color:#fff}
-button.go{background:#eef3ff;color:var(--ok)}
+button.go{background:var(--soft);color:var(--ok)}
 button.st{background:#fdecef;color:var(--bad)}
 button.dark{background:var(--ink);color:#fff}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--mute)}
@@ -63,11 +63,16 @@ th,td{text-align:left;padding:6px 4px;border-top:1px solid var(--line)}
 th{color:var(--mute);font-weight:500;border-top:0}
 td.e{color:var(--acc);text-decoration:underline dotted}
 .save{font-size:12px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg)}
-.save.ok{background:#eef3ff;color:var(--ok)}.save.bad{background:#fdecef;color:var(--bad)}
+.save.ok{background:var(--soft);color:var(--ok)}.save.bad{background:#fdecef;color:var(--bad)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.accents{display:flex;justify-content:center;align-items:center;gap:10px;margin:14px 0 4px;font-size:12px;color:var(--mute)}
+#sw{display:flex;gap:8px}
+#sw button{width:24px;height:24px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+#sw button.on{box-shadow:0 0 0 2px var(--ink)}
 .rbar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden}
+.rbar.off i{background:#c9cdd5}
 .rbar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .25s linear}
 .rest .t{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .task .t{cursor:pointer}
@@ -90,13 +95,13 @@ button.back{display:block;margin:6px auto 0;padding:4px 8px;font-size:12px;font-
 .pidcard.locked #pid{padding:6px 10px;font-size:14px}
 .pidcard.locked #pidEdit{padding:6px 10px;font-size:13px}
 button.soft{background:#eceef2;color:#9aa1ad}
-#pid.empty{border:2px solid var(--acc);box-shadow:0 0 0 4px rgba(47,107,255,.12)}
+#pid.empty{border:2px solid var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 12%,transparent)}
 #pid[readonly]{background:var(--bg);color:var(--mute);font-weight:700;border-color:var(--line)}
 summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
 summary h2::before{content:'▸ ';color:var(--mute)}details[open] summary h2::before{content:'▾ '}
 details[open] summary{margin-bottom:6px}
-.next{display:block;width:100%;margin:4px 0 14px;padding:18px;font-size:18px;font-weight:800;border-radius:16px;background:var(--ok);color:#fff;box-shadow:0 8px 20px rgba(47,107,255,.28)}
+.next{display:block;width:100%;margin:4px 0 14px;padding:18px;font-size:18px;font-weight:800;border-radius:16px;background:var(--ok);color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--acc) 28%,transparent)}
 .next small{display:block;font-size:12px;font-weight:500;opacity:.85;margin-top:2px}
 .tools{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;margin-bottom:10px}
 button.link{background:transparent;color:var(--mute);font-weight:500;font-size:13px;padding:6px 10px;text-decoration:underline}
@@ -189,6 +194,7 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
   <button class="link" id="saveX">Download Excel</button>
 </div>
 <div id="sessions" class="card sub" style="display:none"></div>
+<div class="accents"><span>Accent</span><div id="sw"></div></div>
 <div class="csave" id="cloudState">Cloud: waiting for participant ID</div>
 
 
@@ -265,7 +271,7 @@ function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave
 /* ---------- render ---------- */
 const REST=180;
 function restRow(id){const x=S.t[id]||{};const el=x.s?Math.min(REST,((x.e||Date.now())-x.s)/1000):0;
-  return `<div class="rest"><div class="rbar"><i id="${id}bar" style="width:${el/REST*100}%"></i></div>
+  return `<div class="rest"><div class="rbar${x.e||x.skip?' off':''}"><i id="${id}bar" style="width:${el/REST*100}%"></i></div>
   <div class="row" style="margin-top:8px"><div class="t" id="${id}txt">${x.skip?(x.s?'Skipped early · '+clock(x.s)+' → '+clock(x.e):'Skipped'):x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>
   <button class="ghost" style="flex:0 0 auto" onclick="skipRest('${id}')" ${x.e||x.skip?'disabled':''}>Skip</button>
   <button class="go" style="flex:0 0 auto" onclick="mark('${id}','s')" ${x.s||x.skip?'disabled':''}>Start</button></div></div>`}
@@ -424,6 +430,14 @@ async function openS(id){if(!await uiConfirm('Load '+id+' onto the screen? (curr
   const x=await getS(id);if(x){S=x.data;commit()}}
 let repOpen=false;
 $('loadAll').onclick=()=>{repOpen=!repOpen;$('sessions').style.display=repOpen?'block':'none';$('loadAll').textContent=repOpen?'Hide reports':'Show reports';if(!repOpen)$('sessions').innerHTML='';if(repOpen)loadSessions()};
+
+/* ---------- accent colour ---------- */
+const ACC=['#2f6bff','#6d4aff','#0f9d8a','#e8590c','#d6336c','#16181d'];
+function setAcc(c){document.documentElement.style.setProperty('--acc',c);localStorage.setItem('thesis-acc',c);
+  document.querySelector('meta[name=theme-color]');[...$('sw').children].forEach(b=>b.classList.toggle('on',b.dataset.c===c))}
+$('sw').innerHTML=ACC.map(c=>`<button data-c="${c}" style="background:${c}" aria-label="accent ${c}"></button>`).join('');
+$('sw').onclick=e=>{const c=e.target.dataset.c;if(c)setAcc(c)};
+setAcc(localStorage.getItem('thesis-acc')||ACC[0]);
 
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
