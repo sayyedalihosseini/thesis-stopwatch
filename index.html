@@ -67,6 +67,9 @@ td.e{color:var(--acc);text-decoration:underline dotted}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(246,247,249,.94);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:520px;margin:auto}
 .bar button{flex:1}
 .mt{margin-top:10px}
+.rbar{height:10px;border-radius:99px;background:var(--bg);overflow:hidden}
+.rbar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .25s linear}
+.rest .t{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .task .t{cursor:pointer}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16181d;color:#fff;padding:8px 14px;border-radius:99px;font-size:13px;z-index:60;animation:fadein .15s}
 .adj{display:flex;gap:2px;align-items:center;margin-top:3px;font-size:10px;color:#c3c7cf}
@@ -128,6 +131,11 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
 </div>
 
 <div class="card">
+  <div class="hd"><h2>Rest baseline · before phase 1</h2><span class="tag">3 min</span></div>
+  <div id="r1"></div>
+</div>
+
+<div class="card">
   <div class="hd"><h2>Phase 1 · Assembly parts</h2><span class="tag" id="p1o">–</span></div>
   <div id="parts"></div>
   <button class="ghost back" id="backParts">↶ Back (undo last tap)</button>
@@ -137,6 +145,11 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
 <div class="card">
   <div class="hd"><h2>Phase 1 · No-instruction assembly</h2></div>
   <div id="concl"></div>
+</div>
+
+<div class="card">
+  <div class="hd"><h2>Rest baseline · before phase 2</h2><span class="tag">3 min</span></div>
+  <div id="r2"></div>
 </div>
 
 <div class="card">
@@ -212,11 +225,12 @@ const T=id=>S.t[id]||(S.t[id]={});
 
 function partCount(){let n=0;for(let i=1;i<=12;i++)if(S.t['a'+i]&&S.t['a'+i].s)n=i;return n}
 function tasks(){
-  const a=[];const used=partCount();
+  const a=[{id:'r1',name:'Rest baseline 1',ph:'1',grp:'r1'}];const used=partCount();
   const lastOpen=used&&!(S.t['a'+used]||{}).e;            // next part appears only after current one is finished
   const show=S.p1end||lastOpen?used:Math.min(12,used+1);
   for(let i=1;i<=Math.max(show,1);i++)a.push({id:'a'+i,name:'Part '+i,ph:'1',grp:'parts'});
   a.push({id:'concl',name:'No-instruction assembly',ph:'1',grp:'concl'});
+  a.push({id:'r2',name:'Rest baseline 2',ph:'2',grp:'r2'});
   a.push({id:'base',name:'Baseline (NC, no noise)',ph:'2',grp:'base'});
   for(let i=1;i<=5;i++)a.push({id:'n'+i,name:'Noise assembly '+i,ph:'2',grp:'noise'});
   a.push({id:'qc',name:'Quality control',ph:'2',grp:'qc'});
@@ -249,6 +263,12 @@ function mark(id,k){
 function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave()}
 
 /* ---------- render ---------- */
+const REST=180;
+function restRow(id){const x=S.t[id]||{};const el=x.s?Math.min(REST,((x.e||Date.now())-x.s)/1000):0;
+  return `<div class="rest"><div class="rbar"><i id="${id}bar" style="width:${el/REST*100}%"></i></div>
+  <div class="row" style="margin-top:8px"><div class="t" id="${id}txt">${x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>
+  <button class="go" style="flex:0 0 auto" onclick="mark('${id}','s')" ${x.s?'disabled':''}>Start</button></div></div>`}
+function mmss(s){s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad(s%60)}
 function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
   const lock=(t.grp==='parts'&&S.p1end);
@@ -261,10 +281,11 @@ function render(){
   $('dur').value=S.dur;
   const all=tasks();
   for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
+  for(const g of['r1','r2'])$(g).innerHTML=restRow(g);
   // grey out future steps
-  const done={parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
+  const done={r1:!!(S.t.r1||{}).e,r2:!!(S.t.r2||{}).e,parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
   let active=null;
-  for(const g of['parts','concl','base','noise']){const c=$(g).closest('.card');
+  for(const g of['r1','parts','concl','r2','base','noise']){const c=$(g).closest('.card');
     if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
   { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
     [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
@@ -300,7 +321,13 @@ function tick(){
   document.querySelectorAll('[data-live]').forEach(e=>e.textContent=dur((Date.now()-e.dataset.live)/1000));
   const top=$('top');let lbl,val,state,cls,fr=0;const now=Date.now();
   const total=S.dur*60;
-  if(!S.p2start&&(S.t.n1||{}).s){S.p2start=S.t.n1.s;commit();return}   // countdown follows noise assembly 1 start
+  if(!S.p2start&&(S.t.n1||{}).s){S.p2start=S.t.n1.s;commit();return}
+  for(const id of['r1','r2']){const x=S.t[id]||{};if(x.s&&!x.e){
+    const el=(now-x.s)/1000;
+    if(el>=REST){x.e=x.s+REST*1000;try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}commit();return}
+    const b=$(id+'bar');if(b)b.style.width=(el/REST*100)+'%';const t=$(id+'txt');if(t)t.textContent='Remaining '+mmss(REST-el);
+    lbl='Rest baseline '+id[1];val=dur(Math.ceil(REST-el));fr=(REST-el)/REST;state='Resting';cls='run';
+    return paintTop(top,lbl,val,state,cls,fr)}}   // countdown follows noise assembly 1 start
   if(S.p2start){
     lbl='Noise · '+S.dur+' min left';
     const left=total-((S.p2end||Date.now())-S.p2start)/1000;
@@ -318,8 +345,10 @@ function tick(){
   }else if(S.p1start){
     lbl='Assembly parts';val=dur((now-S.p1start)/1000);fr=sweep(now-S.p1start);state='Running';cls='run'
   }else{lbl='Overall';val='00:00:00';state='Not started';cls=''}
+  paintTop(top,lbl,val,state,cls,fr)}
+function paintTop(top,lbl,val,state,cls,fr){
   $('topLbl').textContent=lbl;$('topClk').textContent=val.startsWith('00:')?val.slice(3):val;$('topClk').classList.toggle('long',!val.startsWith('00:'));$('topState').textContent=state;top.className='top '+cls;
-  $('topMeta').textContent=S.p2start?'Phase 2 · part 2':(S.t.base||{}).s?'Phase 2 · part 1':S.p1start?'Phase 1':'Ready';
+  $('topMeta').textContent=state==='Resting'?'Rest':S.p2start?'Phase 2 · part 2':(S.t.base||{}).s?'Phase 2 · part 1':S.p1start?'Phase 1':'Ready';
   const C=2*Math.PI*78;$('arc').style.strokeDasharray=C;$('arc').style.strokeDashoffset=C*(1-fr);
   const a=fr*2*Math.PI-Math.PI/2;$('knob').setAttribute('cx',100+78*Math.cos(a));$('knob').setAttribute('cy',100+78*Math.sin(a))}
 function sweep(ms){return (ms%60000)/60000}   // elapsed: ring sweeps once per minute
