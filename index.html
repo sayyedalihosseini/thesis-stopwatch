@@ -261,7 +261,12 @@ function toast(m){const d=document.createElement('div');d.className='toast';d.te
 async function copyTime(id){const x=S.t[id]||{};if(!x.s)return;let v=dur(((x.e||Date.now())-x.s)/1000);if(v.startsWith('00:'))v=v.slice(3);
   try{await navigator.clipboard.writeText(v)}catch(_){const a=document.createElement('textarea');a.value=v;document.body.append(a);a.select();document.execCommand('copy');a.remove()}
   toast('Copied '+v)}
-function nudge(id,k,d){const x=T(id);if(!x[k])return;x[k]+=d*1000;if(id==='a1'&&k==='s')S.p1start=x[k];commit()}
+function nudge(id,k,d){const x=T(id);const old=x[k];if(!old)return;const nw=old+d*1000;
+  // move every linked timestamp that shares this moment (e.g. auto-chained noise tasks, phase starts/ends)
+  for(const t of Object.values(S.t)){if(t.s===old)t.s=nw;if(t.e===old)t.e=nw}
+  for(const f of['p1start','p1end','p2start','p2end'])if(S[f]===old)S[f]=nw;
+  commit()}
+function adjRow(id,x){return x.s?`<div class="adj"><span>S</span><button onclick="nudge('${id}','s',-5)">−5</button><button onclick="nudge('${id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${id}','e',-5)">−5</button><button onclick="nudge('${id}','e',5)">+5</button>`:''}</div>`:''}
 function mark(id,k){
   if(k==='s'&&/^n[2-5]$/.test(id)&&!(S.t['n'+(+id[1]-1)]||{}).s)return;   // noise block is strictly consecutivesnap(id);
   const now=Date.now();
@@ -282,7 +287,7 @@ function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave
 const REST=180;
 function restRow(id){const x=S.t[id]||{};const el=x.s?Math.min(REST,((x.e||Date.now())-x.s)/1000):0;
   return `<div class="rest"><div class="rbar${x.e||x.skip?' off':''}"><i id="${id}bar" style="width:${el/REST*100}%"></i></div>
-  <div class="row" style="margin-top:8px"><div class="t" id="${id}txt">${x.skip?(x.s?'Skipped early · '+clock(x.s)+' → '+clock(x.e):'Skipped'):x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>
+  <div class="row" style="margin-top:8px"><div style="flex:1"><div class="t" id="${id}txt">${x.skip?(x.s?'Skipped early · '+clock(x.s)+' → '+clock(x.e):'Skipped'):x.s?(x.e?'Done · '+clock(x.s)+' → '+clock(x.e):'Remaining '+mmss(REST-el)):'Not started'}</div>${x.skip&&!x.s?'':adjRow(id,x)}</div>
   <button class="ghost" style="flex:0 0 auto" onclick="skipRest('${id}')" ${x.e||x.skip?'disabled':''}>Skip</button>
   <button class="go" style="flex:0 0 auto" onclick="mark('${id}','s')" ${x.s||x.skip?'disabled':''}>Start</button></div></div>`}
 function skipRest(id){const x=T(id);if(x.e||x.skip)return;x.skip=true;if(x.s)x.e=Date.now();commit()}
@@ -290,7 +295,7 @@ function mmss(s){s=Math.max(0,Math.ceil(s));return pad(Math.floor(s/60))+':'+pad
 function taskRow(t){
   const x=S.t[t.id]||{};const d=secs(x.s,x.e);
   const lock=(t.grp==='parts'&&S.p1end);
-  return `<div class="task"><div><div class="n">${t.name}</div><div class="t" onclick="copyTime('${t.id}')">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div>${t.grp==='parts'&&x.s?`<div class="adj"><span>S</span><button onclick="nudge('${t.id}','s',-5)">−5</button><button onclick="nudge('${t.id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${t.id}','e',-5)">−5</button><button onclick="nudge('${t.id}','e',5)">+5</button>`:''}</div>`:''}</div>
+  return `<div class="task"><div><div class="n">${t.name}</div><div class="t" onclick="copyTime('${t.id}')">${clock(x.s)} → ${clock(x.e)}${d!=null?' · '+dur(d):x.s?' · <b data-live="'+x.s+'"></b>':''}</div>${x.s?`<div class="adj"><span>S</span><button onclick="nudge('${t.id}','s',-5)">−5</button><button onclick="nudge('${t.id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${t.id}','e',-5)">−5</button><button onclick="nudge('${t.id}','e',5)">+5</button>`:''}</div>`:''}</div>
   ${t.id==='qc'?'<span class="tag">auto</span>':`<button class="go" onclick="mark('${t.id}','s')" ${x.s||lock||(/^n[2-5]$/.test(t.id)&&!(S.t['n'+(+t.id[1]-1)]||{}).s)?'disabled':''}>Start</button>`}
   ${/^n[1-4]$/.test(t.id)?'<span class="tag">auto</span>':`<button class="st" onclick="mark('${t.id}','e')" ${!x.s||x.e?'disabled':''}>Finish</button>`}</div>`}
 
