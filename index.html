@@ -92,6 +92,11 @@ input,select{font-size:16px!important}
 .etab thead tr:first-child th:first-child{border-radius:10px 0 0 0}
 .etab input{width:100%;min-width:34px;height:31px;border:0;border-radius:0;padding:0 2px;text-align:center;font-size:14px!important;background:transparent}
 .etab input:focus{outline:2px solid var(--acc);outline-offset:-2px;background:var(--soft)}
+.etab td.ec{cursor:pointer;user-select:none;-webkit-user-select:none;font-weight:800;color:var(--acc);font-size:14px;touch-action:manipulation}
+.etab td.ec.zero{color:#c3c7cf;font-weight:400}
+.etab td.ec.two{background:color-mix(in srgb,var(--acc) 14%,#fff)}
+.etab td.ec:not(.zero):not(.two){background:var(--soft)}
+.etab td.ec.off{color:#d0d3d9;cursor:default}
 .etab td.tot{font-weight:800;background:var(--soft)}
 .etab td.tm{font-weight:700;color:var(--acc);cursor:pointer}
 .etab .off,.etab .off input{background:#eef0f3!important;color:#b3b8c2}
@@ -146,7 +151,7 @@ button.link{background:transparent;color:var(--mute);font-weight:500;font-size:1
   <div class="ghd"><h2>Errors · <span id="gPid">—</span></h2>
     <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gCopy">Copy for Excel</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
   <div style="overflow-x:auto"><table class="etab" id="etab"></table></div>
-  <div class="sub mt">Type a value in each cell (0, 1, …). Totals and times fill in automatically. Unused phase 1 columns are greyed out.</div>
+  <div class="sub mt">Tap a cell = 1, double-tap = 2, tap again = back to 0. Totals and times fill in automatically. Unused phase 1 columns are greyed out.</div>
 </section>
 <div class="top" id="top">
   <div class="meta"><span><span class="dot"></span><span id="topMeta">Stopwatch</span></span><span class="pidchip" id="topPid">—</span></div>
@@ -506,7 +511,7 @@ function buildGrid(){
   let h='<thead><tr><th></th>';
   GROUPS.forEach((g,gi)=>{const n=ECOLS.filter(c=>c.g===gi).length;h+=`<th colspan="${n}" class="${gi?'gsep':''}">${g}</th>`});
   h+='</tr><tr><th>Error</th>'+ECOLS.map((c,i)=>`<th class="${sep(i)}" data-c="${c.k}">${c.h}</th>`).join('')+'</tr></thead><tbody>';
-  EROWS.forEach((r,ri)=>{h+=`<tr><td>${r}</td>`+ECOLS.map((c,i)=>`<td class="${sep(i)}" data-c="${c.k}"><input inputmode="numeric" data-r="${ri}" data-c="${c.k}" placeholder="0"></td>`).join('')+'</tr>'});
+  EROWS.forEach((r,ri)=>{h+=`<tr><td>${r}</td>`+ECOLS.map((c,i)=>`<td class="ec${sep(i)}" data-c="${c.k}" data-r="${ri}"></td>`).join('')+'</tr>'});
   h+='<tr><td>Total</td>'+ECOLS.map((c,i)=>`<td class="tot${sep(i)}" data-c="${c.k}" id="tot_${c.k}"></td>`).join('')+'</tr>';
   h+='<tr><td>Time</td>'+ECOLS.map((c,i)=>`<td class="tm${sep(i)}" data-c="${c.k}" id="tm_${c.k}" title="tap to copy"></td>`).join('')+'</tr>';
   h+='<tr class="notes"><td>notes:</td>'+ECOLS.map((c,i)=>`<td class="${sep(i)}" data-c="${c.k}"><input data-note="${c.k}"></td>`).join('')+'</tr></tbody>';
@@ -514,13 +519,21 @@ function buildGrid(){
   $('etab').addEventListener('input',e=>{const i=e.target;const d=E();
     if(i.dataset.note!==undefined)d.notes[i.dataset.note]=i.value;else d.v[i.dataset.r+'|'+i.dataset.c]=i.value.trim();
     localStorage.setItem(KEY,JSON.stringify(S));gridTotals();cloudSave()});
+  let ct=null;
+  const setCell=(td,v)=>{if(td.classList.contains('off'))return;E().v[td.dataset.r+'|'+td.dataset.c]=v;paintCell(td);
+    localStorage.setItem(KEY,JSON.stringify(S));gridTotals();cloudSave()};
+  $('etab').addEventListener('click',e=>{const td=e.target.closest('td.ec');if(!td)return;
+    clearTimeout(ct);ct=setTimeout(()=>{const v=E().v[td.dataset.r+'|'+td.dataset.c];setCell(td,v&&v!=='0'?'0':'1')},260)});
+  $('etab').addEventListener('dblclick',e=>{const td=e.target.closest('td.ec');if(!td)return;clearTimeout(ct);setCell(td,'2')});
   $('etab').addEventListener('click',e=>{const t=e.target.closest('td.tm');if(t&&t.textContent){navigator.clipboard&&navigator.clipboard.writeText(t.textContent);toast('Copied '+t.textContent)}});
 }
+function paintCell(td){const v=E().v[td.dataset.r+'|'+td.dataset.c]||'0';td.textContent=v;td.classList.toggle('zero',v==='0');td.classList.toggle('two',v==='2')}
 function gridTotals(){const d=E();for(const c of ECOLS){let sum=0;for(let r=0;r<EROWS.length;r++){const v=parseFloat(d.v[r+'|'+c.k]);if(!isNaN(v))sum+=v}
   $('tot_'+c.k).textContent=colOff(c)?'':sum}}
 function renderGrid(){const d=E();$('gPid').textContent=S.pid||'—';
   document.querySelectorAll('#etab input').forEach(i=>{if(i===document.activeElement)return;
     i.value=i.dataset.note!==undefined?(d.notes[i.dataset.note]||''):(d.v[i.dataset.r+'|'+i.dataset.c]||'')});
+  document.querySelectorAll('#etab td.ec').forEach(paintCell);
   for(const c of ECOLS){$('tm_'+c.k).textContent=cellTime(c);
     const off=colOff(c);document.querySelectorAll(`#etab [data-c="${c.k}"]`).forEach(el=>{if(el.tagName==='TD'||el.tagName==='TH')el.classList.toggle('off',off);if(el.tagName==='INPUT')el.disabled=off})}
   gridTotals()}
