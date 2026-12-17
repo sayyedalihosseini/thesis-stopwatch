@@ -149,16 +149,55 @@ details[open] summary{margin-bottom:6px}
 button.link{background:transparent;color:var(--mute);font-weight:500;font-size:13px;padding:6px 10px;text-decoration:underline}
 .card,.task{transition:opacity .25s,filter .25s}
 .dim{opacity:.38;filter:grayscale(1)}
+
+/* ================= design system pass: one look everywhere ================= */
+:root{--off-bg:#eef0f3;--off-ink:#b3b8c2;--act:color-mix(in srgb,var(--acc) 7%,#fff);--shadow:0 1px 2px rgba(16,24,40,.04),0 6px 20px rgba(16,24,40,.05)}
+.card{border-radius:16px;box-shadow:var(--shadow);transition:opacity .25s,filter .25s,border-color .25s,box-shadow .25s}
+.card.cur{border-color:color-mix(in srgb,var(--acc) 35%,var(--line));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 8%,transparent),var(--shadow)}
+.dim,.card.dim{opacity:.45;filter:grayscale(1);box-shadow:none}
+/* every inactive control looks the same */
+button:disabled,button.soft{opacity:1;background:var(--off-bg)!important;color:var(--off-ink)!important;border-color:transparent!important;cursor:default}
+button.ghost:disabled{background:transparent!important;border:1px solid var(--line)!important}
+button.link:disabled,.adj button:disabled{background:transparent!important}
+.task.faded .n,.task.faded .t,.task.faded .t b,.task.faded .tag{color:var(--off-ink)}
+.tag{background:var(--off-bg)}
+.rbar{background:var(--off-bg)}
+.rbar.off i{background:var(--off-ink)}
+.next{border-radius:16px}
+.mbox{border-radius:16px}
+.top .pidchip{box-shadow:var(--shadow)}
+/* error table card */
+.gcard{padding:18px 18px 14px;margin:0}
+.ghd{margin-bottom:14px}.ghd h2{font-size:15px}.ghd .sub b{color:var(--ink)}
+.gwrap{border:1px solid var(--line);border-radius:12px;overflow:auto;background:#fff}
+.etab th,.etab td{border-left:0}
+.etab tr>*:first-child{border-left:0}
+.etab thead tr:first-child th{border-top:0}
+.etab tr>*:last-child{border-right:0}
+.etab tbody tr:last-child td{border-bottom:0}
+.etab thead th{background:var(--bg)}
+.etab .off,.etab .off input,.etab td.ec.off{background:var(--off-bg)!important;color:var(--off-ink)}
+.etab th.act,.etab td.act{background:var(--act)}
+.etab thead th.act{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
+.etab td.tot.act{background:color-mix(in srgb,var(--acc) 12%,#fff)}
+#grid.open{background:var(--bg)}
+.etab{min-width:760px;width:100%;table-layout:fixed}
+.etab thead tr:first-child th:first-child{width:clamp(160px,17.5vw,215px)}
+.etab th,.etab td{overflow:hidden}
+
+.etab tr>*:first-child{padding:0 9px;font-size:12.5px;text-overflow:ellipsis}
+.etab thead tr:first-child th{font-size:10px;letter-spacing:.3px;line-height:1.15;padding:4px 2px}
+@media (min-width:900px){#grid{padding:16px 14px 30px 16px}.gcard{padding:16px 14px 12px}}
 </style>
 </head>
 <body>
 
-<section id="grid">
-  <div class="ghd"><h2>Errors · <span id="gPid">—</span></h2>
+<section id="grid"><div class="card gcard">
+  <div class="ghd"><div><h2>Error table</h2><div class="sub">Participant <b id="gPid">—</b></div></div>
     <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gCopy">Copy for Excel</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
-  <div style="overflow-x:auto"><table class="etab" id="etab"></table></div>
+  <div class="gwrap"><table class="etab" id="etab"></table></div>
   <div class="sub mt">Tap a cell = 1, double-tap = 2, hold = ? (check later), tap again = back to 0. Totals and times fill in automatically. Unused phase 1 columns are greyed out.</div>
-</section>
+</div></section>
 <div class="top" id="top">
   <div class="meta"><span><span class="dot"></span><span id="topMeta">Stopwatch</span></span><span class="pidchip" id="topPid">—</span></div>
   <div class="dial">
@@ -352,10 +391,11 @@ function render(){
   for(const g of['parts','concl','base','noise','qc'])$(g).innerHTML=all.filter(t=>t.grp===g).map(taskRow).join('');
   for(const g of['r1','r2'])$(g).innerHTML=restRow(g);
   // grey out future steps
-  const done={r1:!!((S.t.r1||{}).e||(S.t.r1||{}).skip),r2:!!((S.t.r2||{}).e||(S.t.r2||{}).skip),parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
+  const done={r1:!!((S.t.r1||{}).e||(S.t.r1||{}).skip||S.p1start),r2:!!((S.t.r2||{}).e||(S.t.r2||{}).skip||(S.t.base||{}).s),parts:!!S.p1end,concl:!!(S.t.concl||{}).e,base:!!(S.t.base||{}).e,noise:!!S.p2end};
   let active=null;
   for(const g of['r1','parts','concl','r2','base','noise']){const c=$(g).closest('.card');
-    if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g)}
+    if(!done[g]&&!active){active=g;c.classList.remove('dim')}else c.classList.toggle('dim',!done[g]&&active!==g);
+    c.classList.toggle('cur',active===g)}
   { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
     [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
   for(const g of['r1','r2'])if(done[g])$(g).closest('.card').classList.add('dim');   // finished/skipped rest: fully greyed
@@ -508,7 +548,7 @@ const EROWS=['Spacer','No Spacer','Spacer-lock','Stud/s','Spacer-lock not perpen
 const ECOLS=[...Array.from({length:15},(_,i)=>({k:'p'+(i+1),h:String(i+1),task:'a'+(i+1),g:0})),
   {k:'c1',h:'1',task:'concl',g:1},{k:'N1',h:'N1',task:'base',g:2},
   ...Array.from({length:5},(_,i)=>({k:'n'+(i+1),h:String(i+1),task:'n'+(i+1),g:3}))];
-const GROUPS=['Phase 1 · part 1','Ph 1 · pt 2','Ph 2 · pt 1','Phase 2 · part 2 (noise)'];
+const GROUPS=['Phase 1 · part 1','P1·2','P2·1','Phase 2 · part 2 (noise)'];
 const E=()=>S.err||(S.err={v:{},notes:{}});
 function cellTime(c){const x=S.t[c.task]||{};if(!x.s||!x.e)return'';const sec=Math.round((x.e-x.s)/1000);return Math.floor(sec/60)+':'+pad(sec%60)}
 function colOff(c){if(c.g!==0)return false;const n=+c.k.slice(1);const used=partCount();return n>used+(S.p1end?0:1)}
@@ -548,6 +588,11 @@ function renderGrid(){const d=E();$('gPid').textContent=S.pid||'—';
   document.querySelectorAll('#etab td.ec').forEach(paintCell);
   for(const c of ECOLS){const x=S.t[c.task]||{};if(x.s&&!x.e)$('tm_'+c.k).innerHTML='<span class="dots"><i></i><i></i><i></i></span>';else $('tm_'+c.k).textContent=cellTime(c);
     const off=colOff(c);document.querySelectorAll(`#etab [data-c="${c.k}"]`).forEach(el=>{if(el.tagName==='TD'||el.tagName==='TH')el.classList.toggle('off',off);if(el.tagName==='INPUT')el.disabled=off})}
+  // highlight the active column: the running task, else the next one to start
+  let act=ECOLS.find(c=>{const x=S.t[c.task]||{};return x.s&&!x.e});
+  if(!act)act=ECOLS.find(c=>!colOff(c)&&!(S.t[c.task]||{}).s);
+  document.querySelectorAll('#etab .act').forEach(el=>el.classList.remove('act'));
+  if(act)document.querySelectorAll(`#etab th[data-c="${act.k}"],#etab td[data-c="${act.k}"]`).forEach(el=>el.classList.add('act'));
   gridTotals()}
 async function copyGrid(){
   const d=E();const rows=[];
