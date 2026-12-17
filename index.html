@@ -181,6 +181,8 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 .etab thead th.act{color:var(--acc);box-shadow:inset 0 -2px 0 var(--acc)}
 .etab td.tot.act{background:color-mix(in srgb,var(--acc) 12%,#fff)}
 #grid.open{background:var(--bg)}
+.etab tr.gasket>td{background:#f3f4f6}
+.etab tr.gasket>td:first-child{background:#f3f4f6}
 .etab{min-width:760px;width:100%;table-layout:fixed}
 .etab thead tr:first-child th:first-child{width:clamp(160px,17.5vw,215px)}
 .etab th,.etab td{overflow:hidden}
@@ -553,11 +555,11 @@ const E=()=>S.err||(S.err={v:{},notes:{}});
 function cellTime(c){const x=S.t[c.task]||{};if(!x.s||!x.e)return'';const sec=Math.round((x.e-x.s)/1000);return Math.floor(sec/60)+':'+pad(sec%60)}
 function colOff(c){if(c.g!==0)return false;const n=+c.k.slice(1);const used=partCount();return n>used+(S.p1end?0:1)}
 function buildGrid(){
-  const sep=i=>i>0&&ECOLS[i].g!==ECOLS[i-1].g?' gsep':'';
+  const sep=()=>'';
   let h='<thead><tr><th></th>';
   GROUPS.forEach((g,gi)=>{const n=ECOLS.filter(c=>c.g===gi).length;h+=`<th colspan="${n}" class="${gi?'gsep':''}">${g}</th>`});
   h+='</tr><tr><th>Error</th>'+ECOLS.map((c,i)=>`<th class="${sep(i)}" data-c="${c.k}">${c.h}</th>`).join('')+'</tr></thead><tbody>';
-  EROWS.forEach((r,ri)=>{h+=`<tr><td>${r}</td>`+ECOLS.map((c,i)=>`<td class="ec${sep(i)}" data-c="${c.k}" data-r="${ri}"></td>`).join('')+'</tr>'});
+  EROWS.forEach((r,ri)=>{h+=`<tr class="${r==='No Gasket'?'gasket':''}"><td>${r}</td>`+ECOLS.map((c,i)=>`<td class="ec${sep(i)}" data-c="${c.k}" data-r="${ri}"></td>`).join('')+'</tr>'});
   h+='<tr><td>Total</td>'+ECOLS.map((c,i)=>`<td class="tot${sep(i)}" data-c="${c.k}" id="tot_${c.k}"></td>`).join('')+'</tr>';
   h+='<tr><td>Time</td>'+ECOLS.map((c,i)=>`<td class="tm${sep(i)}" data-c="${c.k}" id="tm_${c.k}" title="tap to copy"></td>`).join('')+'</tr>';
   h+='<tr class="notes"><td>notes:</td>'+ECOLS.map((c,i)=>`<td class="${sep(i)}" data-c="${c.k}"><input data-note="${c.k}"></td>`).join('')+'</tr></tbody>';
@@ -579,9 +581,10 @@ function buildGrid(){
   $('etab').addEventListener('dblclick',e=>{const td=e.target.closest('td.ec');if(!td||lpDone)return;clearTimeout(ct);setCell(td,'2')});
   $('etab').addEventListener('click',e=>{const t=e.target.closest('td.tm');if(t&&t.textContent){navigator.clipboard&&navigator.clipboard.writeText(t.textContent);toast('Copied '+t.textContent)}});
 }
-function paintCell(td){const v=E().v[td.dataset.r+'|'+td.dataset.c]||'0';td.textContent=v;td.classList.toggle('zero',v==='0');td.classList.toggle('two',v==='2');td.classList.toggle('q',v==='?')}
+const colStarted=k=>{const c=ECOLS.find(x=>x.k===k);return !!(S.t[c.task]||{}).s};
+function paintCell(td){const raw=E().v[td.dataset.r+'|'+td.dataset.c];const v=raw||(colStarted(td.dataset.c)?'0':'');td.textContent=v;td.classList.toggle('zero',v==='0'||v==='');td.classList.toggle('two',v==='2');td.classList.toggle('q',v==='?')}
 function gridTotals(){const d=E();for(const c of ECOLS){let sum=0;for(let r=0;r<EROWS.length;r++){const v=parseFloat(d.v[r+'|'+c.k]);if(!isNaN(v))sum+=v}
-  $('tot_'+c.k).textContent=colOff(c)?'':sum}}
+  $('tot_'+c.k).textContent=colOff(c)||(!colStarted(c.k)&&!sum)?'':sum}}
 function renderGrid(){const d=E();$('gPid').textContent=S.pid||'—';
   document.querySelectorAll('#etab input').forEach(i=>{if(i===document.activeElement)return;
     i.value=i.dataset.note!==undefined?(d.notes[i.dataset.note]||''):(d.v[i.dataset.r+'|'+i.dataset.c]||'')});
@@ -598,7 +601,7 @@ async function copyGrid(){
   const d=E();const rows=[];
   rows.push([S.pid||'']);
   rows.push(['Error',...ECOLS.map(c=>c.h)]);
-  EROWS.forEach((r,ri)=>rows.push([r,...ECOLS.map(c=>colOff(c)?'':(d.v[ri+'|'+c.k]===undefined||d.v[ri+'|'+c.k]===''?'0':d.v[ri+'|'+c.k]))]));
+  EROWS.forEach((r,ri)=>rows.push([r,...ECOLS.map(c=>colOff(c)?'':(d.v[ri+'|'+c.k]===undefined||d.v[ri+'|'+c.k]===''?(colStarted(c.k)?'0':''):d.v[ri+'|'+c.k]))]));
   rows.push(['Total',...ECOLS.map(c=>$('tot_'+c.k).textContent)]);
   rows.push(['Time',...ECOLS.map(c=>colOff(c)?'':cellTime(c))]);
   rows.push(['notes: ',...ECOLS.map(c=>d.notes[c.k]||'')]);
