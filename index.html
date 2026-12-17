@@ -547,14 +547,20 @@ async function copyGrid(){
   rows.push(['notes: ',...ECOLS.map(c=>d.notes[c.k]||'')]);
   const tsv=rows.map(r=>r.join('\t')).join('\n');
   const esc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
-  const td='border:1px solid #d0d4da;padding:2px 6px;text-align:center;';
-  let html='<table style="border-collapse:collapse;font-family:Calibri,Arial;font-size:11pt">';
-  html+=`<tr><td colspan="${ECOLS.length+1}" style="${td}font-weight:bold">${esc(S.pid||'')}</td></tr>`;
-  rows.slice(1).forEach((r,ri)=>{html+='<tr>'+r.map((v,ci)=>{const c=ECOLS[ci-1];const off=c&&colOff(c);
-    const bold=ri===0||ci===0||r[0]==='Total';
-    const isTime=r[0]==='Time'&&ci>0&&v;
-    return `<td style="${td}${ci===0?'text-align:left;':''}${bold?'font-weight:bold;':''}${off?'background:#d9d9d9;':''}"${isTime?' x:str':''}>${esc(v)}</td>`}).join('')+'</tr>'});
-  html+='</table>';
+  // styles taken from the participant sheet (Book2.xlsx)
+  const B='border:.5pt solid windowtext;vertical-align:middle;';
+  const lab=(bold)=>`${B}font-family:'Aptos Display',Calibri,sans-serif;font-size:22pt;text-align:left;${bold?'font-weight:700;':'font-weight:400;'}white-space:nowrap;`;
+  const val=(fam,sz)=>`${B}font-family:${fam};font-size:${sz}pt;text-align:center;font-weight:400;`;
+  let html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table style="border-collapse:collapse">';
+  html+=`<tr style="height:29pt"><td colspan="${ECOLS.length+1}" style="${B}font-family:Calibri,sans-serif;font-size:22pt;text-align:center;font-weight:400">${esc(S.pid||'')}</td></tr>`;
+  html+='<tr><td style="'+val('Calibri,sans-serif',18).replace('text-align:center','text-align:left')+'">Error</td>'+ECOLS.map(c=>`<td style="${val('Calibri,sans-serif',18)}${colOff(c)?'background:#d9d9d9;':''}">${esc(c.h)}</td>`).join('')+'</tr>';
+  rows.slice(2).forEach(r=>{const name=r[0];const isTot=name==='Total',isTime=name==='Time',isNote=name.startsWith('notes');
+    html+=`<tr><td style="${lab(isTime)}">${esc(name)}</td>`+r.slice(1).map((v,ci)=>{const c=ECOLS[ci];const off=colOff(c);
+      let st=isNote?val("'Aptos Display',Calibri,sans-serif",14).replace('text-align:center','text-align:left'):isTot||isTime?val('Calibri,sans-serif',18):val("'Aptos Display',Calibri,sans-serif",18);
+      if(isTime&&v)st+="mso-number-format:'h\\:mm';";
+      if(off)st+='background:#d9d9d9;';
+      return `<td style="${st}">${esc(v)}</td>`}).join('')+'</tr>'});
+  html+='</table></body></html>';
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})]);toast('Table copied — paste in Excel')}
   catch(_){try{await navigator.clipboard.writeText(tsv);toast('Table copied (plain)')}catch(e){uiAlert('Copy failed: '+e.message)}}}
 $('gCopy').onclick=copyGrid;
