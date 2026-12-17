@@ -196,7 +196,7 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 
 <section id="grid"><div class="card gcard">
   <div class="ghd"><div><h2>Error table</h2><div class="sub">Participant <b id="gPid">—</b></div></div>
-    <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gCopy">Copy for Excel</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
+    <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gXlsx">Download .xlsx</button><button class="ghost" id="gCopy">Copy</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
   <div class="gwrap"><table class="etab" id="etab"></table></div>
   <div class="sub mt">Tap a cell = 1, double-tap = 2, hold = ? (check later), tap again = back to 0. Totals and times fill in automatically. Unused phase 1 columns are greyed out.</div>
 </div></section>
@@ -630,6 +630,54 @@ async function copyGrid(){
   try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})]);toast('Table copied — paste in Excel')}
   catch(_){try{await navigator.clipboard.writeText(tsv);toast('Table copied (plain)')}catch(e){uiAlert('Copy failed: '+e.message)}}}
 $('gCopy').onclick=copyGrid;
+/* ---------- real .xlsx export (same layout/format as the participant sheet) ---------- */
+let XL=null;
+function loadExcelJS(){return XL||(XL=new Promise((res,rej)=>{const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';sc.onload=()=>res(window.ExcelJS);sc.onerror=()=>{XL=null;rej(new Error('could not load Excel library (offline?)'))};document.head.append(sc)}))}
+async function downloadXlsx(){
+  if(!S.pid){uiAlert('Enter the participant ID first');return}
+  toast('Building Excel file…');
+  let ExcelJS;try{ExcelJS=await loadExcelJS()}catch(e){uiAlert(e.message);return}
+  const d=E(),wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Sheet1');
+  const N=ECOLS.length+1;
+  const thin={style:'thin'};const border={top:thin,left:thin,bottom:thin,right:thin};
+  const grey={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
+  const font=(name,size,bold)=>({name,size,bold:!!bold});
+  ws.getColumn(1).width=47.16;for(let c=2;c<=N;c++)ws.getColumn(c).width=9;
+  const cell=(r,c)=>ws.getCell(r,c);
+  const style=(x,f,h,off)=>{x.font=f;x.border=border;x.alignment={horizontal:h,vertical:'middle'};if(off)x.fill=grey};
+  // row 1: participant id merged A1:W1
+  ws.mergeCells(1,1,1,N);const a1=cell(1,1);a1.value=isNaN(+S.pid)?S.pid:+S.pid;style(a1,font('Calibri',22),'center');
+  for(let c=2;c<=N;c++)cell(1,c).border=border;ws.getRow(1).height=29;
+  // row 2: headers
+  style(Object.assign(cell(2,1),{value:'Error'}),font('Calibri',18),'left');
+  ECOLS.forEach((c,i)=>{const x=cell(2,i+2);x.value=/^\d+$/.test(c.h)?+c.h:c.h;style(x,font('Calibri',18),'center',colOff(c))});
+  // rows 3-12: errors
+  EROWS.forEach((r,ri)=>{const R=ri+3;style(Object.assign(cell(R,1),{value:r}),font('Aptos Display',22),'left');
+    ECOLS.forEach((c,i)=>{const x=cell(R,i+2);const off=colOff(c);
+      let v=d.v[ri+'|'+c.k];if(v===undefined||v==='')v=(!off&&colStarted(c.k))?'0':'';
+      x.value=v===''?null:(isNaN(+v)?v:+v);style(x,font('Aptos Display',18),'center',off)})});
+  // row 13: totals (live formulas)
+  style(Object.assign(cell(13,1),{value:'Total'}),font('Aptos Display',22),'left');
+  ECOLS.forEach((c,i)=>{const x=cell(13,i+2);const off=colOff(c);const col=ws.getColumn(i+2).letter;
+    if(!off&&colStarted(c.k))x.value={formula:`SUM(${col}3:${col}12)`,result:+$('tot_'+c.k).textContent||0};
+    style(x,font('Calibri',18),'center',off)});
+  // row 14: times as h:mm (minutes:seconds typed the same way as the original sheet)
+  style(Object.assign(cell(14,1),{value:'Time'}),font('Aptos Display',22,true),'left');
+  ECOLS.forEach((c,i)=>{const x=cell(14,i+2);const off=colOff(c);const t=S.t[c.task]||{};
+    if(!off&&t.s&&t.e){const sec=Math.round((t.e-t.s)/1000);x.value=(Math.floor(sec/60)+(sec%60)/60)/24;x.numFmt='h:mm'}
+    style(x,font('Calibri',18),'center',off)});
+  // row 15: notes
+  style(Object.assign(cell(15,1),{value:'notes: '}),font('Aptos Display',22),'left');
+  ECOLS.forEach((c,i)=>{const x=cell(15,i+2);x.value=d.notes[c.k]||null;style(x,font('Aptos Display',14),'left',colOff(c))});
+  const buf=await wb.xlsx.writeBuffer();
+  const name=fname('xlsx');const type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const blob=new Blob([buf],{type});const file=new File([blob],name,{type});
+  if(/iPhone|iPad|Android/i.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(_){}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+  toast('Downloaded '+name)}
+$('gXlsx').onclick=downloadXlsx;
+
 $('gridBtn').onclick=()=>{$('grid').classList.add('open');$('gClose').style.display=''};
 $('gClose').onclick=()=>{$('grid').classList.remove('open');$('gClose').style.display='none'};
 buildGrid();
