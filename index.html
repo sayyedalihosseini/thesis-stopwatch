@@ -206,6 +206,8 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 .etab textarea:focus{outline:2px solid var(--acc);outline-offset:-2px;background:#fff}
 .etab tr.notes td{vertical-align:top;height:auto}
 .dots i{background:var(--ink)}
+
+.etab .off,.etab .off input,.etab td.ec.off,.etab tbody tr>td.off,.etab tr.gasket>td.off{background:var(--bg)!important;color:var(--mute)!important}
 </style>
 </head>
 <body>
@@ -214,7 +216,7 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
   <div class="ghd"><div><h2>Error table</h2><div class="sub">Participant <b id="gPid">—</b></div></div>
     <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gXlsx">Download .xlsx</button><button class="ghost" id="gCopy">Copy</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
   <div class="gwrap"><table class="etab" id="etab"></table></div>
-  <div class="sub mt">Tap = 0, tap again = 1, tap again = empty · double-tap = 2 · hold = ? (check later). Totals and times fill in automatically. Unused phase 1 columns are greyed out.</div>
+  <div class="sub mt">Tap = 0, tap again = 1, tap again = empty · double-tap = 2 · hold = ? (check later). Totals and times fill in automatically. Right-click clears a cell. Unused phase 1 columns are greyed out after Conclude part 1.</div>
 </div></section>
 <div class="top" id="top">
   <div class="meta"><span><span class="dot"></span><span id="topMeta">Stopwatch</span></span><span class="pidchip" id="topPid">—</span></div>
@@ -569,7 +571,7 @@ const ECOLS=[...Array.from({length:15},(_,i)=>({k:'p'+(i+1),h:String(i+1),task:'
 const GROUPS=['Phase 1 · part 1','P1·2','P2·1','Phase 2 · part 2 (noise)'];
 const E=()=>S.err||(S.err={v:{},notes:{}});
 function cellTime(c){const x=S.t[c.task]||{};if(!x.s||!x.e)return'';const sec=Math.round((x.e-x.s)/1000);return Math.floor(sec/60)+':'+pad(sec%60)}
-function colOff(c){if(c.g!==0)return false;const n=+c.k.slice(1);const used=partCount();return n>used}   // only parts that have actually started are open
+function colOff(c){if(c.g!==0)return false;const n=+c.k.slice(1);const used=partCount();return !!S.p1end&&n>used}   // grey only after Conclude part 1
 function buildGrid(){
   const sep=()=>'';
   let h='<thead><tr><th></th>';
@@ -590,7 +592,9 @@ function buildGrid(){
   $('etab').addEventListener('pointerdown',e=>{const td=e.target.closest('td.ec');if(!td)return;lpDone=false;
     lp=setTimeout(()=>{lpDone=true;clearTimeout(ct);setCell(td,'?');try{navigator.vibrate&&navigator.vibrate(30)}catch(_){}},550)});
   ['pointerup','pointerleave','pointercancel'].forEach(ev=>$('etab').addEventListener(ev,()=>clearTimeout(lp)));
-  $('etab').addEventListener('contextmenu',e=>{if(e.target.closest('td.ec'))e.preventDefault()});
+  let lastPT='mouse';$('etab').addEventListener('pointerdown',e=>{lastPT=e.pointerType},true);
+  $('etab').addEventListener('contextmenu',e=>{const td=e.target.closest('td.ec');if(!td)return;e.preventDefault();
+    if(lastPT==='mouse'){clearTimeout(lp);clearTimeout(ct);lpDone=true;setCell(td,'')}});   // right-click clears the cell
   $('etab').addEventListener('click',e=>{const td=e.target.closest('td.ec');if(!td)return;
     if(lpDone){lpDone=false;return}
     clearTimeout(ct);ct=setTimeout(()=>{const v=E().v[td.dataset.r+'|'+td.dataset.c];setCell(td,v===undefined||v===''?'0':v==='0'?'1':'')},260)});
