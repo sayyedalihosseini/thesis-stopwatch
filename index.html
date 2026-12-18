@@ -218,6 +218,7 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 .rtimes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:12px;font-size:12px}
 .rtimes div{background:var(--bg);border-radius:10px;padding:6px 10px}.rtimes b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
 .etab.ro td{height:28px}
+.etab td.ec.act,.etab td.ec.act:not(.zero):not(.two){background:var(--act)!important}
 </style>
 </head>
 <body>
@@ -624,9 +625,10 @@ function renderGrid(){const d=E();$('gPid').textContent=S.pid||'—';
   for(const c of ECOLS){const x=S.t[c.task]||{};if(x.s&&!x.e)$('tm_'+c.k).innerHTML='<span class="dots"><i></i><i></i><i></i></span>';else $('tm_'+c.k).textContent=cellTime(c);
     const off=colOff(c);document.querySelectorAll(`#etab [data-c="${c.k}"]`).forEach(el=>{if(el.tagName==='TD'||el.tagName==='TH')el.classList.toggle('off',off);if(el.tagName==='INPUT')el.disabled=off})}
   // highlight the active column: the running task, else the next one to start
-  let act=ECOLS.find(c=>{const x=S.t[c.task]||{};return x.s&&!x.e});
-  // otherwise the column you are scoring now = the most recently finished task (the next one never activates early)
-  if(!act)act=ECOLS.filter(c=>(S.t[c.task]||{}).e).sort((a,b)=>S.t[b.task].e-S.t[a.task].e)[0];
+  // accent column only in phase 1 part 1 (until Conclude) and phase 2 part 2 (until it ends)
+  const live=c=>(c.g===0&&!S.p1end)||(c.g===3&&!S.p2end);
+  let act=ECOLS.find(c=>live(c)&&(S.t[c.task]||{}).s&&!(S.t[c.task]||{}).e);
+  if(!act)act=ECOLS.filter(c=>live(c)&&(S.t[c.task]||{}).e).sort((a,b)=>S.t[b.task].e-S.t[a.task].e)[0];
   document.querySelectorAll('#etab .act').forEach(el=>el.classList.remove('act'));
   if(act)document.querySelectorAll(`#etab th[data-c="${act.k}"],#etab td[data-c="${act.k}"]`).forEach(el=>el.classList.add('act'));
   gridTotals();fitNotes()}
