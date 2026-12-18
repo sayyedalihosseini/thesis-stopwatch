@@ -208,13 +208,23 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 .dots i{background:var(--ink)}
 
 .etab .off,.etab .off input,.etab td.ec.off,.etab tbody tr>td.off,.etab tr.gasket>td.off{background:var(--bg)!important;color:var(--mute)!important}
+
+.etab tr.gasket>td,.etab tr.gasket>td.ec,.etab tr.gasket>td:first-child{background:var(--bg)!important}
+.etab tr.gasket>td.act{background:color-mix(in srgb,var(--acc) 7%,var(--bg))!important}
+.mbox.wide{max-width:1100px;width:96vw;max-height:88vh;overflow:auto;padding:20px}
+.rlist{display:flex;flex-direction:column;gap:6px}
+.rlist button{display:flex;justify-content:space-between;width:100%;text-align:left;background:var(--bg);color:var(--ink);font-weight:600}
+.rlist button span{color:var(--mute);font-weight:500;font-size:12px}
+.rtimes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:12px;font-size:12px}
+.rtimes div{background:var(--bg);border-radius:10px;padding:6px 10px}.rtimes b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
+.etab.ro td{height:28px}
 </style>
 </head>
 <body>
 
 <section id="grid"><div class="card gcard">
   <div class="ghd"><div><h2>Error table</h2><div class="sub">Participant <b id="gPid">—</b></div></div>
-    <div class="row" style="flex:0 0 auto;gap:6px"><button class="pri" id="gXlsx">Download .xlsx</button><button class="ghost" id="gCopy">Copy</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
+    <div class="row" style="flex:0 0 auto;gap:6px"><button class="ghost" id="gRec">Records</button><button class="ghost" id="gXlsx">Download .xlsx</button><button class="ghost" id="gCopy">Copy</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
   <div class="gwrap"><table class="etab" id="etab"></table></div>
   <div class="sub mt">Tap = 0, tap again = 1, tap again = empty · double-tap = 2 · hold = ? (check later). Totals and times fill in automatically. Right-click clears a cell. Unused phase 1 columns are greyed out after Conclude part 1.</div>
 </div></section>
@@ -700,6 +710,44 @@ async function downloadXlsx(){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
   toast('Downloaded '+name)}
 $('gXlsx').onclick=downloadXlsx;
+/* ---------- records popup (read-only, main screen keeps running) ---------- */
+function recModal(){const b=document.createElement('div');b.className='mback';b.innerHTML='<div class="mbox wide"></div>';
+  b.onclick=e=>{if(e.target===b)b.remove()};document.body.append(b);return b.firstChild}
+function staticGrid(D){
+  const t=D.t||{},err=(D.err||{v:{},notes:{}});const used=(()=>{let n=0;for(let i=1;i<=12;i++)if((t['a'+i]||{}).s)n=i;return n})();
+  const off=c=>c.g===0&&!!D.p1end&&+c.k.slice(1)>used;
+  const tm=c=>{const x=t[c.task]||{};if(!x.s||!x.e)return'';const sec=Math.round((x.e-x.s)/1000);return Math.floor(sec/60)+':'+pad(sec%60)};
+  const esc=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  let h='<div class="gwrap"><table class="etab ro"><thead><tr><th></th>';
+  GROUPS.forEach((g,gi)=>{h+=`<th colspan="${ECOLS.filter(c=>c.g===gi).length}">${g}</th>`});
+  h+='</tr><tr><th>Error</th>'+ECOLS.map(c=>`<th class="${off(c)?'off':''}">${c.h}</th>`).join('')+'</tr></thead><tbody>';
+  EROWS.forEach((r,ri)=>{h+=`<tr class="${r==='No Gasket'?'gasket':''}"><td>${r}</td>`+ECOLS.map(c=>`<td class="ec ${off(c)?'off':''}">${esc(err.v[ri+'|'+c.k])}</td>`).join('')+'</tr>'});
+  const tot=c=>{let any=false,sum=0;EROWS.forEach((_,r)=>{const v=err.v[r+'|'+c.k];if(v!==undefined&&v!=='')any=true;const n=parseFloat(v);if(!isNaN(n))sum+=n});return any&&!off(c)?sum:''};
+  h+='<tr><td>Total</td>'+ECOLS.map(c=>`<td class="tot ${off(c)?'off':''}">${tot(c)}</td>`).join('')+'</tr>';
+  h+='<tr><td>Time</td>'+ECOLS.map(c=>`<td class="tm ${off(c)?'off':''}">${off(c)?'':tm(c)}</td>`).join('')+'</tr>';
+  h+='<tr class="notes"><td>notes:</td>'+ECOLS.map(c=>`<td class="${off(c)?'off':''}" style="font-size:10px;text-align:left;padding:4px 3px;vertical-align:top">${esc((err.notes||{})[c.k])}</td>`).join('')+'</tr></tbody></table></div>';
+  // all recorded task times
+  const names={r1:'Rest 1',concl:'No-instruction',r2:'Rest 2',base:'Baseline N1',qc:'Quality control'};
+  const keys=['r1',...Array.from({length:12},(_,i)=>'a'+(i+1)),'concl','r2','base','n1','n2','n3','n4','n5','qc'];
+  h+='<div class="rtimes">'+keys.filter(k=>(t[k]||{}).s).map(k=>{const x=t[k];const d=x.e?dur((x.e-x.s)/1000):'running';
+    return `<div>${names[k]||(k[0]==='a'?'Part '+k.slice(1):'Noise '+k.slice(1))}${x.skip?' (skipped)':''}<b>${d}</b>${clock(x.s)} → ${clock(x.e)}</div>`}).join('');
+  if(D.p1start)h+=`<div>Phase 1 overall<b>${D.p1end?dur((D.p1end-D.p1start)/1000):'running'}</b></div>`;
+  if(D.p2start)h+=`<div>Phase 2 overall<b>${D.p2end?dur((D.p2end-D.p2start)/1000):'running'}</b></div>`;
+  return h+'</div>'}
+async function openRecords(){
+  const box=recModal();box.innerHTML='<div class="ghd"><h2>Recorded participants</h2><button class="ghost" data-x>Close</button></div><div class="sub">Loading…</div>';
+  box.querySelector('[data-x]').onclick=()=>box.parentNode.remove();
+  try{const r=await fetch(SB+'?select=id,day,participant_id,updated_at&order=updated_at.desc&limit=300',{headers:H});const rows=await r.json();
+    const list=rows.map(x=>`<button data-id="${x.id}">${x.participant_id}<span>${x.day} · updated ${new Date(x.updated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></button>`).join('');
+    box.innerHTML='<div class="ghd"><h2>Recorded participants</h2><button class="ghost" data-x>Close</button></div><div class="rlist">'+(list||'<div class="sub">No records yet</div>')+'</div>';
+    box.querySelector('[data-x]').onclick=()=>box.parentNode.remove();
+    box.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=async()=>{const x=await getS(btn.dataset.id);if(!x)return;
+      box.innerHTML=`<div class="ghd"><div><h2>Participant ${x.participant_id}</h2><div class="sub">${x.day}</div></div><div class="row" style="flex:0 0 auto;gap:6px"><button class="ghost" data-b>← All</button><button class="ghost" data-csv>CSV</button><button class="ghost" data-x>Close</button></div></div>`+staticGrid(x.data||{});
+      box.querySelector('[data-x]').onclick=()=>box.parentNode.remove();box.querySelector('[data-b]').onclick=()=>{box.parentNode.remove();openRecords()};
+      box.querySelector('[data-csv]').onclick=()=>download(x.id+'.csv',x.csv||'','text/csv')})}
+  catch(e){box.querySelector('.sub').textContent='Could not load: '+e.message}}
+$('gRec').onclick=openRecords;
+
 
 $('gridBtn').onclick=()=>{$('grid').classList.add('open');$('gClose').style.display=''};
 $('gClose').onclick=()=>{$('grid').classList.remove('open');$('gClose').style.display='none'};
