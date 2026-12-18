@@ -219,6 +219,21 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
 .rtimes div{background:var(--bg);border-radius:10px;padding:6px 10px}.rtimes b{display:block;font-size:14px;font-variant-numeric:tabular-nums}
 .etab.ro td{height:28px}
 .etab td.ec.act,.etab td.ec.act:not(.zero):not(.two){background:var(--act)!important}
+
+/* ---- collapsible sections ---- */
+.card.sec>.hd{cursor:pointer;user-select:none;margin-bottom:8px}
+.card.sec>.hd h2::before{content:'▾ ';color:var(--off-ink);font-size:12px}
+.card.sec.col>.hd h2::before{content:'▸ '}
+.card.sec.col>:not(.hd){display:none!important}
+.card.sec.col>.hd{margin-bottom:0}
+.card.sec.done{opacity:.5;filter:grayscale(1);box-shadow:none}
+.card.sec.done.col{padding-top:10px;padding-bottom:10px}
+details.tool:not([open]){opacity:.5;filter:grayscale(1);box-shadow:none;padding-top:10px;padding-bottom:10px}
+details.tool summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none}
+details.tool summary::-webkit-details-marker{display:none}
+details.tool summary h2::before{content:'▸ ';color:var(--off-ink);font-size:12px}
+details.tool[open] summary h2::before{content:'▾ '}
+details.tool[open] summary{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -291,15 +306,12 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
   <div id="qc"></div>
 </div>
 
-<div class="card">
-  <div class="hd"><h2>All records</h2><span class="tag">tap a time to edit</span></div>
+<details class="card tool">
+  <summary><h2>All records</h2><span class="tag">tap a time to edit</span></summary>
   <table><thead><tr><th>Task</th><th>Start</th><th>End</th><th>Dur</th></tr></thead><tbody id="tb"></tbody></table>
-</div>
+</details>
 
-<button class="ghost" id="gridBtn" style="width:100%;margin-bottom:10px">Open error table</button>
-<button class="next" id="reset">Next participant →<small>saves &amp; clears the screen</small></button>
-
-<details class="card">
+<details class="card tool">
   <summary><h2>Time calculator</h2><span class="tag">B − A</span></summary>
   <label>A</label>
   <div class="row"><select id="sa"></select><input id="ca" type="time" step="1" style="flex:0 0 130px"></div>
@@ -308,6 +320,9 @@ button.link:disabled,.adj button:disabled{background:transparent!important}
   <div class="big mt" id="cr">00:00:00</div>
   <div class="sub" id="crs">Pick a recorded time or type one</div>
 </details>
+
+<button class="ghost" id="gridBtn" style="width:100%;margin-bottom:10px">Open error table</button>
+<button class="next" id="reset">Next participant →<small>saves &amp; clears the screen</small></button>
 
 <div class="tools">
   <button class="link" id="loadAll">Show reports</button>
@@ -429,7 +444,7 @@ function render(){
     c.classList.toggle('cur',active===g)}
   { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
     [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
-  for(const g of['r1','r2'])if(done[g])$(g).closest('.card').classList.add('dim');   // finished/skipped rest: fully greyed
+  if(window.applySections)applySections(done);   // finished/skipped rest: fully greyed
   for(const g of['parts']){let next=false;
     for(const r of[...$(g).children,...(g==='noise'?$('qc').children:[])]){
       const started=r.querySelector('.t').textContent.trim().indexOf('–')!==0;
@@ -754,6 +769,17 @@ $('gRec').onclick=openRecords;
 $('gridBtn').onclick=()=>{$('grid').classList.add('open');$('gClose').style.display=''};
 $('gClose').onclick=()=>{$('grid').classList.remove('open');$('gClose').style.display='none'};
 buildGrid();
+
+
+/* ---- collapse logic: finished sections grey + collapsed, user can open them ---- */
+const userOpen=new Set(),userClosed=new Set();
+function initSections(){['r1','parts','concl','r2','base','noise'].forEach(g=>{const c=$(g).closest('.card');c.classList.add('sec');c.dataset.sec=g;
+  c.querySelector('.hd').addEventListener('click',e=>{if(e.target.closest('select,button'))return;
+    if(c.classList.contains('col')){c.classList.remove('col');userOpen.add(g);userClosed.delete(g)}else{c.classList.add('col');userClosed.add(g);userOpen.delete(g)}})})}
+function applySections(done){for(const g of['r1','parts','concl','r2','base','noise']){const c=$(g).closest('.card');
+  c.classList.toggle('done',!!done[g]);
+  const shut=userClosed.has(g)||(done[g]&&!userOpen.has(g));c.classList.toggle('col',shut)}}
+initSections();
 
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
