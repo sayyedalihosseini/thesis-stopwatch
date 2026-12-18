@@ -242,7 +242,7 @@ details.tool[open] summary{margin-bottom:8px}
   <div class="ghd"><div><h2>Error table</h2><div class="sub">Participant <b id="gPid">—</b></div></div>
     <div class="row" style="flex:0 0 auto;gap:6px"><button class="ghost" id="gRec">Records</button><button class="ghost" id="gXlsx">Download .xlsx</button><button class="ghost" id="gCopy">Copy</button><button class="ghost" id="gClose" style="display:none">Close</button></div></div>
   <div class="gwrap"><table class="etab" id="etab"></table></div>
-  <div class="sub mt">Tap cycles 0 → 1 → 2 · hold = ? (check later). Totals and times fill in automatically. Right-click clears a cell. Unused phase 1 columns are greyed out after Conclude part 1.</div>
+  <div class="sub mt">Tap cycles 0 → 1 → 2 (Other row: up to 5) · hold = ? (check later). Totals and times fill in automatically. Right-click clears a cell. Unused phase 1 columns are greyed out after Conclude part 1.</div>
 </div></section>
 <div class="top" id="top">
   <div class="meta"><span><span class="dot"></span><span id="topMeta">Stopwatch</span></span><span class="pidchip" id="topPid">—</span></div>
@@ -624,7 +624,7 @@ function buildGrid(){
     if(lastPT==='mouse'){clearTimeout(lp);clearTimeout(ct);lpDone=true;setCell(td,'')}});   // right-click clears the cell
   $('etab').addEventListener('click',e=>{const td=e.target.closest('td.ec');if(!td)return;
     if(lpDone){lpDone=false;return}
-    const v=E().v[td.dataset.r+'|'+td.dataset.c];setCell(td,v==='0'?'1':v==='1'?'2':'0')});   // tap cycles 0 → 1 → 2 → 0
+    const v=E().v[td.dataset.r+'|'+td.dataset.c];const max=EROWS[+td.dataset.r]==='Other'?5:2;const n=parseInt(v);setCell(td,v===undefined||v===''||isNaN(n)?'0':n>=max?'0':String(n+1))});   // 'Other' row goes up to 5   // tap cycles 0 → 1 → 2 → 0
   $('etab').addEventListener('click',e=>{const t=e.target.closest('td.tm');if(t&&t.textContent){navigator.clipboard&&navigator.clipboard.writeText(t.textContent);toast('Copied '+t.textContent)}});
 }
 const colStarted=k=>{const c=ECOLS.find(x=>x.k===k);return !!(S.t[c.task]||{}).s};
