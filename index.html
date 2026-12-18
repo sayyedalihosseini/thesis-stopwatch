@@ -444,7 +444,8 @@ function render(){
     c.classList.toggle('cur',active===g)}
   { const ids=['n1','n2','n3','n4','n5'];let cur=ids.find(i=>(S.t[i]||{}).s&&!(S.t[i]||{}).e)||ids.find(i=>!(S.t[i]||{}).s);
     [...$('noise').children].forEach((r,k)=>r.classList.toggle('faded',ids[k]!==cur)) }
-  if(window.applySections)applySections(done);   // finished/skipped rest: fully greyed
+  if(window.applySections)applySections(done);
+  if(active&&active!==window._lastActive){window._lastActive=active;setTimeout(()=>centerCard($(active).closest('.card')),60)}   // finished/skipped rest: fully greyed
   for(const g of['parts']){let next=false;
     for(const r of[...$(g).children,...(g==='noise'?$('qc').children:[])]){
       const started=r.querySelector('.t').textContent.trim().indexOf('–')!==0;
@@ -780,6 +781,10 @@ function applySections(done){for(const g of['r1','parts','concl','r2','base','no
   c.classList.toggle('done',!!done[g]);
   const shut=userClosed.has(g)||(done[g]&&!userOpen.has(g));c.classList.toggle('col',shut)}}
 initSections();
+// bring the active section to the middle of the visible area under the clock
+function centerCard(c){const sc=$('scroller');if(!c||!sc)return;const topH=$('top').offsetHeight-30;
+  const view=sc.clientHeight-topH;const y=c.offsetTop-topH-Math.max(0,(view-c.offsetHeight)/2);
+  sc.scrollTo({top:Math.max(0,y),behavior:'smooth'})}
 
 /* ---------- inputs ---------- */
 $('pid').oninput=e=>{S.pid=e.target.value.trim();localStorage.setItem(KEY,JSON.stringify(S));$('topPid').textContent=S.pid||'—'};
