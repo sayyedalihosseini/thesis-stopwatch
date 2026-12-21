@@ -399,7 +399,8 @@ function nudge(id,k,d){const x=T(id);const old=x[k];if(!old)return;const nw=old+
   commit()}
 function adjRow(id,x){return x.s?`<div class="adj"><span>S</span><button onclick="nudge('${id}','s',-5)">−5</button><button onclick="nudge('${id}','s',5)">+5</button>${x.e?`<span>F</span><button onclick="nudge('${id}','e',-5)">−5</button><button onclick="nudge('${id}','e',5)">+5</button>`:''}</div>`:''}
 function mark(id,k){
-  if(k==='s'&&/^n[2-5]$/.test(id)&&!(S.t['n'+(+id[1]-1)]||{}).s)return;   // noise block is strictly consecutivesnap(id);
+  if(k==='s'&&/^n[2-5]$/.test(id)&&!(S.t['n'+(+id[1]-1)]||{}).s)return;   // noise block is strictly consecutive
+  snap(id);
   const now=Date.now();
   // Phase 1: starting a part (or the no-instruction assembly) finishes any open part -> no overlap
   if(k==='s'&&(id[0]==='a'||id==='concl'))for(let i=1;i<=12;i++){const x=S.t['a'+i];if(x&&x.s&&!x.e)x.e=now}
