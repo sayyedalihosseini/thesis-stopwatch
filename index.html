@@ -412,7 +412,7 @@ function mark(id,k){
   if(id==='n1'&&k==='s'&&!S.p2start)S.p2start=now;           // noise block countdown starts automatically
   if(id==='n5'&&k==='e'&&!T('qc').s)T('qc').s=now;           // QC starts right after 5th noise assembly
   commit()}
-function commit(){localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave()}
+function commit(){if(window._exp)return;localStorage.setItem(KEY,JSON.stringify(S));render();cloudSave()}
 
 /* ---------- render ---------- */
 const REST=180;
@@ -475,7 +475,7 @@ async function edit(id,k){
   if(ph)S[key]=val;else T(id)[k]=val;commit()}
 
 /* ---------- top timer ---------- */
-function tick(){
+function tick(){if(window._exp)return;
   document.querySelectorAll('[data-live]').forEach(e=>e.textContent=dur((Date.now()-e.dataset.live)/1000));
   const top=$('top');let lbl,val,state,cls,fr=0;const now=Date.now();
   const total=S.dur*60;
@@ -558,7 +558,7 @@ const SK='sb_publishable_K2c5MjsDjCYwSVldHu9VQw_BAFOvi9j';
 const H={apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'};
 function cst(m,c){const e=$('cloudState');e.textContent=m;e.className='csave '+(c||'')}
 let cTimer=null;
-function cloudSave(){if(!S.pid){cst('Cloud: enter participant ID','bad');return}
+function cloudSave(){if(window._exp)return;if(!S.pid){cst('Cloud: enter participant ID','bad');return}
   clearTimeout(cTimer);cTimer=setTimeout(cloudPush,300)}
 async function cloudPush(){
   const body={id:S.day+'_'+S.pid,day:S.day,participant_id:S.pid,data:S,csv:csv(),updated_at:new Date().toISOString()};
@@ -630,6 +630,9 @@ function buildGrid(){
 const colStarted=k=>{const c=ECOLS.find(x=>x.k===k);return !!(S.t[c.task]||{}).s};
 function paintCell(td){const raw=E().v[td.dataset.r+'|'+td.dataset.c];const v=raw||'';td.textContent=v;td.classList.toggle('zero',v==='0'||v==='');td.classList.toggle('two',v==='2');td.classList.toggle('q',v==='?')}
 function fitNotes(){document.querySelectorAll('#etab textarea').forEach(t=>{t.style.height='auto';t.style.height=t.scrollHeight+'px'})}
+function totFor(c){const d=E();let any=false,sum=0;EROWS.forEach((_,r)=>{const v=d.v[r+'|'+c.k];if(v!==undefined&&v!=='')any=true;const n=parseFloat(v);if(!isNaN(n))sum+=n});return colOff(c)||!any?'':String(sum)}
+// run an export with another participant's data, without touching the live session
+async function withData(D,fn){const live=S;window._exp=true;S=Object.assign({t:{},err:{v:{},notes:{}}},D);try{return await fn()}finally{S=live;window._exp=false}}
 function gridTotals(){const d=E();for(const c of ECOLS){let sum=0;for(let r=0;r<EROWS.length;r++){const v=parseFloat(d.v[r+'|'+c.k]);if(!isNaN(v))sum+=v}
   const any=EROWS.some((_,r)=>{const v=d.v[r+'|'+c.k];return v!==undefined&&v!==''});
   $('tot_'+c.k).textContent=colOff(c)||!any?'':sum}}
@@ -652,7 +655,7 @@ async function copyGrid(){
   rows.push([S.pid||'']);
   rows.push(['Error',...ECOLS.map(c=>c.h)]);
   EROWS.forEach((r,ri)=>rows.push([r,...ECOLS.map(c=>colOff(c)?'':(d.v[ri+'|'+c.k]===undefined||d.v[ri+'|'+c.k]===''?'':d.v[ri+'|'+c.k]))]));
-  rows.push(['Total',...ECOLS.map(c=>$('tot_'+c.k).textContent)]);
+  rows.push(['Total',...ECOLS.map(c=>totFor(c))]);
   rows.push(['Time',...ECOLS.map(c=>colOff(c)?'':cellTime(c))]);
   rows.push(['notes: ',...ECOLS.map(c=>d.notes[c.k]||'')]);
   const tsv=rows.map(r=>r.join('\t')).join('\n');
@@ -710,7 +713,7 @@ async function downloadXlsx(){
   // row 13: totals (live formulas)
   style(Object.assign(cell(13,1),{value:'Total'}),font('Aptos Display',22),'left');
   ECOLS.forEach((c,i)=>{const x=cell(13,i+2);const off=colOff(c);const col=ws.getColumn(i+2).letter;
-    if(!off&&$('tot_'+c.k).textContent!=='')x.value={formula:`SUM(${col}3:${col}12)`,result:+$('tot_'+c.k).textContent||0};
+    if(!off&&totFor(c)!=='')x.value={formula:`SUM(${col}3:${col}12)`,result:+totFor(c)||0};
     style(x,font('Calibri',18),'center',off)});
   // row 14: times as h:mm (minutes:seconds typed the same way as the original sheet)
   style(Object.assign(cell(14,1),{value:'Time'}),font('Aptos Display',22,true),'left');
@@ -759,8 +762,11 @@ async function openRecords(){
     box.innerHTML='<div class="ghd"><h2>Recorded participants</h2><button class="ghost" data-x>Close</button></div><div class="rlist">'+(list||'<div class="sub">No records yet</div>')+'</div>';
     box.querySelector('[data-x]').onclick=()=>box.parentNode.remove();
     box.querySelectorAll('[data-id]').forEach(btn=>btn.onclick=async()=>{const x=await getS(btn.dataset.id);if(!x)return;
-      box.innerHTML=`<div class="ghd"><div><h2>Participant ${x.participant_id}</h2><div class="sub">${x.day}</div></div><div class="row" style="flex:0 0 auto;gap:6px"><button class="ghost" data-b>← All</button><button class="ghost" data-csv>CSV</button><button class="ghost" data-x>Close</button></div></div>`+staticGrid(x.data||{});
+      box.innerHTML=`<div class="ghd"><div><h2>Participant ${x.participant_id}</h2><div class="sub">${x.day}</div></div><div class="row" style="flex:0 0 auto;gap:6px"><button class="ghost" data-b>← All</button><button class="ghost" data-xl>Download .xlsx</button><button class="ghost" data-cp>Copy</button><button class="ghost" data-csv>CSV</button><button class="ghost" data-x>Close</button></div></div>`+staticGrid(x.data||{});
       box.querySelector('[data-x]').onclick=()=>box.parentNode.remove();box.querySelector('[data-b]').onclick=()=>{box.parentNode.remove();openRecords()};
+      const D=Object.assign({},x.data||{},{pid:x.participant_id,day:x.day});
+      box.querySelector('[data-xl]').onclick=()=>withData(D,downloadXlsx);
+      box.querySelector('[data-cp]').onclick=()=>withData(D,copyGrid);
       box.querySelector('[data-csv]').onclick=()=>download(x.id+'.csv',x.csv||'','text/csv')})}
   catch(e){box.querySelector('.sub').textContent='Could not load: '+e.message}}
 $('gRec').onclick=openRecords;
