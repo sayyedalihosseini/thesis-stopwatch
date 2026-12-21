@@ -787,6 +787,19 @@ function applySections(done){for(const g of['r1','parts','concl','r2','base','no
   c.classList.toggle('done',!!done[g]);
   const shut=userClosed.has(g)||(done[g]&&!userOpen.has(g));c.classList.toggle('col',shut)}}
 initSections();
+/* ---- reset a whole section to its starting point ---- */
+const SEC_TASKS={r1:['r1'],parts:Array.from({length:12},(_,i)=>'a'+(i+1)),concl:['concl'],r2:['r2'],base:['base'],noise:['n1','n2','n3','n4','n5','qc']};
+async function resetSection(g){
+  if(!await uiConfirm('Reset this section to zero? All its start and finish times will be cleared.'))return;
+  snap(g==='parts'?'a1':g==='noise'?'n1':g);
+  SEC_TASKS[g].forEach(k=>delete S.t[k]);
+  if(g==='parts'){S.p1start=null;S.p1end=null}
+  if(g==='noise'){S.p2start=null;S.p2end=null}
+  window._lastActive=null;commit()}
+function addResetButtons(){Object.keys(SEC_TASKS).forEach(g=>{const c=$(g).closest('.card');
+  const b=document.createElement('button');b.className='ghost back';b.textContent='⟲ Reset section';b.onclick=e=>{e.stopPropagation();resetSection(g)};c.append(b)})}
+addResetButtons();
+
 // bring the active section to the middle of the visible area under the clock
 function centerCard(c){const sc=$('scroller');if(!c||!sc)return;const topH=$('top').offsetHeight-30;
   const view=sc.clientHeight-topH;const y=c.offsetTop-topH-Math.max(0,(view-c.offsetHeight)/2);
